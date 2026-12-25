@@ -4,6 +4,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
+from observatory.analyses.db import Database, DatabaseUnavailable
+from observatory.api.analyses import router as analyses_router
 from observatory.api.corpus import router as corpus_router
 from observatory.api.health import router as health_router
 from observatory.config import Settings, get_settings
@@ -22,11 +24,19 @@ def build_engine(settings: Settings) -> CorpusEngine:
     )
 
 
-def create_app(engine: CorpusEngine | None = None) -> FastAPI:
+def create_app(engine: CorpusEngine | None = None, database: Database | None = None) -> FastAPI:
     app = FastAPI(title="Osservatorio NLP-POL", version="0.1.0")
     app.state.engine = engine or build_engine(get_settings())
+    app.state.database = database or Database(get_settings().database_url)
     app.include_router(health_router, prefix="/api/v1")
     app.include_router(corpus_router, prefix="/api/v1")
+    app.include_router(analyses_router, prefix="/api/v1")
+
+    @app.exception_handler(DatabaseUnavailable)
+    def database_unavailable(_: Request, exc: DatabaseUnavailable) -> JSONResponse:
+        return JSONResponse(
+            {"code": "database_unavailable", "message": str(exc), "retryable": True}, status_code=503
+        )
 
     @app.exception_handler(CorpusNotReady)
     def corpus_not_ready(_: Request, exc: CorpusNotReady) -> JSONResponse:

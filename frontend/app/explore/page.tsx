@@ -10,6 +10,7 @@ import FilterBar from "@/components/FilterBar";
 import PostList from "@/components/PostList";
 import PostPanel from "@/components/PostPanel";
 import ProfileTable from "@/components/ProfileTable";
+import SaveAnalysis from "@/components/SaveAnalysis";
 import { timeline } from "@/lib/charts";
 import type { Schemas } from "@/lib/client";
 import { filterParams, hasFilters } from "@/lib/filters";
@@ -72,11 +73,14 @@ function Posts() {
             <p className="num" role="status">
               <strong>{fmt.int(data.total)}</strong> post{data.meta.filtered && ` su ${fmt.int(data.meta.corpus_population)} (${fmt.pct(data.total / data.meta.corpus_population)})`}
             </p>
-            <select className="control" value={sort} aria-label="Ordinamento" onChange={(e) => setParam("sort", e.target.value === "recent" ? null : e.target.value)}>
-              <option value="recent">Più recenti</option>
-              <option value="oldest">Meno recenti</option>
-              <option value="comments">Più commentati</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <SaveAnalysis kind="overview" filters={filters} suggestedTitle={filters.q ? `Post su «${filters.q}»` : filters.party.length ? `Post di ${filters.party.join(", ")}` : "Selezione di post"} />
+              <select className="control" value={sort} aria-label="Ordinamento" onChange={(e) => setParam("sort", e.target.value === "recent" ? null : e.target.value)}>
+                <option value="recent">Più recenti</option>
+                <option value="oldest">Meno recenti</option>
+                <option value="comments">Più commentati</option>
+              </select>
+            </div>
           </div>
           {data.total === 0 && <p className="panel">Nessun post del corpus soddisfa il criterio. Controlla i filtri o usa termini più brevi.</p>}
           <div className={isPlaceholderData ? "opacity-60" : ""}>

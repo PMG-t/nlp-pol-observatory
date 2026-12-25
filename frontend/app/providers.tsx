@@ -78,6 +78,7 @@ export function useCorpusStatus() {
       if (state === "ready") return 30_000;
       return state === "error" ? false : 1_000;
     },
+    refetchIntervalInBackground: true,
     retry: false,
     staleTime: 0,
   });

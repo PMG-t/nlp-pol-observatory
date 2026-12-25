@@ -242,10 +242,197 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Analyses */
+        get: operations["list_analyses_api_v1_analyses_get"];
+        put?: never;
+        /** Create Analysis */
+        post: operations["create_analysis_api_v1_analyses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses/{analysis_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Analysis */
+        get: operations["get_analysis_api_v1_analyses__analysis_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Analysis */
+        delete: operations["delete_analysis_api_v1_analyses__analysis_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Analysis */
+        patch: operations["update_analysis_api_v1_analyses__analysis_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/analyses/{analysis_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Evidence */
+        post: operations["add_evidence_api_v1_analyses__analysis_id__evidence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses/{analysis_id}/evidence/{evidence_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Evidence */
+        delete: operations["delete_evidence_api_v1_analyses__analysis_id__evidence__evidence_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses/{analysis_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Analysis */
+        post: operations["verify_analysis_api_v1_analyses__analysis_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnalysisCreate */
+        AnalysisCreate: {
+            /** Title */
+            title: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "overview" | "compare";
+            filters?: components["schemas"]["FilterSpec"];
+            /**
+             * Measure
+             * @default topics
+             * @enum {string}
+             */
+            measure: "topics" | "terms";
+            /** Terms */
+            terms?: string[];
+        };
+        /** AnalysisDetail */
+        AnalysisDetail: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Note */
+            note: string;
+            /** Kind */
+            kind: string;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+            /** Snapshot Core */
+            snapshot_core: string;
+            /** Engine Version */
+            engine_version: string;
+            /** Result Hash */
+            result_hash: string;
+            /** Population */
+            population: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Evidence Count */
+            evidence_count: number;
+            /** Snapshot Embeddings */
+            snapshot_embeddings: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            };
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+        };
+        /** AnalysisSummary */
+        AnalysisSummary: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Note */
+            note: string;
+            /** Kind */
+            kind: string;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+            /** Snapshot Core */
+            snapshot_core: string;
+            /** Engine Version */
+            engine_version: string;
+            /** Result Hash */
+            result_hash: string;
+            /** Population */
+            population: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Evidence Count */
+            evidence_count: number;
+        };
+        /** AnalysisUpdate */
+        AnalysisUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Note */
+            note?: string | null;
+        };
         /** Collaborator */
         Collaborator: {
             /** Id */
@@ -338,6 +525,68 @@ export interface components {
             /** Repositories */
             repositories: components["schemas"]["RepositoryDescription"][];
         };
+        /** Evidence */
+        Evidence: {
+            /** Id */
+            id: string;
+            /** Post Id */
+            post_id: string;
+            /** Role */
+            role: string;
+            /** Note */
+            note: string;
+            /** Snapshot Core */
+            snapshot_core: string;
+            /** Author Name */
+            author_name: string;
+            /** Party */
+            party: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Uri */
+            uri: string;
+            /** Quotation */
+            quotation: string;
+            /** Content Hash */
+            content_hash: string;
+            /** In Population */
+            in_population: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** EvidenceCheck */
+        EvidenceCheck: {
+            /** Evidence Id */
+            evidence_id: string;
+            /** Found */
+            found: boolean;
+            /** Text Unchanged */
+            text_unchanged: boolean;
+            /** In Population */
+            in_population: boolean;
+        };
+        /** EvidenceCreate */
+        EvidenceCreate: {
+            /** Post Id */
+            post_id: string;
+            /**
+             * Role
+             * @default supports
+             * @enum {string}
+             */
+            role: "supports" | "contests" | "context";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** Facets */
         Facets: {
             /** Parties */
@@ -350,6 +599,25 @@ export interface components {
             last_post: string | null;
             /** Posts */
             posts: number;
+        };
+        /** FilterSpec */
+        FilterSpec: {
+            /** Q */
+            q?: string | null;
+            /** Party */
+            party?: string[];
+            /** Profile */
+            profile?: string[];
+            /** Topic */
+            topic?: string[];
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
+            /** Sentiment */
+            sentiment?: ("positive" | "neutral" | "negative") | null;
+            /** Min Comments */
+            min_comments?: number | null;
         };
         /** Finding */
         Finding: {
@@ -834,6 +1102,25 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** Verification */
+        Verification: {
+            /** Reproduced */
+            reproduced: boolean;
+            /** Stored Result Intact */
+            stored_result_intact: boolean;
+            /** Same Snapshot */
+            same_snapshot: boolean;
+            /** Same Engine Version */
+            same_engine_version: boolean;
+            /** Current Snapshot */
+            current_snapshot: string;
+            /** Current Population */
+            current_population: number;
+            /** Differences */
+            differences: string[];
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceCheck"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -1230,6 +1517,252 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Suggestions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_analyses_api_v1_analyses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisSummary"][];
+                };
+            };
+        };
+    };
+    create_analysis_api_v1_analyses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_analysis_api_v1_analyses__analysis_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_analysis_api_v1_analyses__analysis_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_analysis_api_v1_analyses__analysis_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_evidence_api_v1_analyses__analysis_id__evidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvidenceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_evidence_api_v1_analyses__analysis_id__evidence__evidence_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+                evidence_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_analysis_api_v1_analyses__analysis_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Verification"];
                 };
             };
             /** @description Validation Error */

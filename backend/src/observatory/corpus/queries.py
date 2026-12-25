@@ -150,7 +150,7 @@ def overview(engine: CorpusEngine, spec: FilterSpec) -> dict:
         "topics": _topics(cursor, where, params, population),
         "sentiment": _rows(
             cursor,
-            f"SELECT p.sentiment AS label, count(*) AS posts FROM posts p WHERE {where} GROUP BY 1",
+            f"SELECT p.sentiment AS label, count(*) AS posts FROM posts p WHERE {where} GROUP BY 1 ORDER BY 1",
             params,
         ),
         "top_profiles": _rows(

@@ -10,6 +10,7 @@ import ChartFrame from "@/components/ChartFrame";
 import FilterBar from "@/components/FilterBar";
 import { Party } from "@/components/PostList";
 import Reactions from "@/components/Reactions";
+import SaveAnalysis from "@/components/SaveAnalysis";
 import { horizontalBars, timeline } from "@/lib/charts";
 import type { Schemas } from "@/lib/client";
 import { filterParams } from "@/lib/filters";
@@ -69,6 +70,9 @@ function Overview() {
         </div>
       </header>
       <FilterBar filters={filters} onChange={setFilters} onReset={() => replace(new URLSearchParams())} fields={["party", "period"]} />
+      <div>
+        <SaveAnalysis kind="overview" filters={filters} suggestedTitle={filters.party.length ? `Panoramica: ${filters.party.join(", ")}` : "Panoramica del corpus"} />
+      </div>
       {error && <p className="warn" role="alert">{error.message}</p>}
       {!data && !error && <p className="meta" role="status">Calcolo in corso…</p>}
       {data && totals && (

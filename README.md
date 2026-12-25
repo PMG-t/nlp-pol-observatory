@@ -1,6 +1,6 @@
 # Osservatorio NLP-POL
 
-Osservatorio locale sulla comunicazione politica italiana. La prima versione interroga il corpus NLP-POL direttamente da Hugging Face e offre: Panoramica statistica, Esplora (post, profili, Dataset Explorer), Confronta (temi legacy o criteri lessicali per partito), schede profilo, anteprime dei record, ricerca universale (Ctrl K) e Metodologia con controllo qualità. Non include ancora ricerca semantica, AI, annotazioni, database applicativo, Workspace o pubblicazione.
+Osservatorio locale sulla comunicazione politica italiana. Interroga il corpus NLP-POL direttamente da Hugging Face e offre: Panoramica statistica, Esplora (post, profili, Dataset Explorer), Confronta (temi legacy o criteri lessicali per partito), schede profilo, anteprime dei record, ricerca universale (Ctrl K), **analisi salvate con evidenze citate e verificabili** e Metodologia con controllo qualità. Non include ancora ricerca semantica, AI, annotazioni, Workspace o pubblicazione.
 
 ## Specifiche e Copilot
 
@@ -13,11 +13,14 @@ nlp-pol-observatory/
   backend/src/observatory/
     api/            router e contratti Pydantic (schemas.py)
     corpus/         sorgente HF, motore DuckDB, proiezioni, filtri, query, QC, dataset
+    analyses/       registro PostgreSQL: analisi salvate, evidenze, verifica
+  backend/migrations/  Alembic
   backend/tests/
   frontend/
-    app/            pagine Next.js (/, /explore, /compare, /entities/[id], /methodology)
+    app/            pagine Next.js (/, /explore, /compare, /analyses, /entities/[id], /methodology)
     components/     shell, ricerca, filtri, anteprima, grafici
     lib/            client API tipizzato (api-types.ts generato), formati, palette
+  __scripts__/      avvio su Windows
   infra/postgres/init/
   docs/specs/
 ```
@@ -26,15 +29,18 @@ Creare moduli di dominio, pipeline, migrazioni e adapter quando servono; evitare
 
 ## Prerequisiti
 
-Python 3.11 o 3.12, Node.js 22 o 24 LTS, npm e accesso di rete a Hugging Face. PostgreSQL/Docker **non sono ancora necessari**: serviranno per registry e job (configurazione in [compose.yaml](compose.yaml)). Nessuna chiave AI richiesta.
+Python 3.11 o 3.12, Node.js 22 o 24 LTS, npm, accesso di rete a Hugging Face e Docker Desktop per PostgreSQL ([compose.yaml](compose.yaml)). Senza database l'esplorazione funziona, le analisi salvate no. Nessuna chiave AI richiesta.
+
+Alla prima installazione copia `.env.example` in `.env` e imposta una password locale in `POSTGRES_PASSWORD`. PostgreSQL è esposto solo su `127.0.0.1:5433`, per non entrare in conflitto con un'installazione sulla 5432.
 
 ## Avvio (Windows PowerShell)
 
-Scorciatoia: lancia [\_\_scripts\_\_/backend.cmd](__scripts__/backend.cmd) e [\_\_scripts\_\_/frontend.cmd](__scripts__/frontend.cmd) (anche con doppio clic); installano le dipendenze se mancano.
+Scorciatoia: lancia [\_\_scripts\_\_/backend.cmd](__scripts__/backend.cmd) e [\_\_scripts\_\_/frontend.cmd](__scripts__/frontend.cmd) (anche con doppio clic); installano le dipendenze se mancano e il primo avvia anche PostgreSQL.
 
 In alternativa, da root, terminale 1 (backend):
 
 ```powershell
+docker compose up -d --wait postgres
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".\backend[dev]"
 .\.venv\Scripts\python.exe -m uvicorn observatory.main:app --host 127.0.0.1 --port 8000
@@ -52,6 +58,20 @@ Apri http://127.0.0.1:3000 (API e documentazione: http://127.0.0.1:8000/docs). I
 
 Il frontend inoltra `/api/*` a `OBS_API_BASE_URL` (default `http://127.0.0.1:8000`). Alla prima richiesta il backend legge dalle revisioni fissate circa 70 MB di colonne selezionate (10–20 secondi, dipende dalla rete) e le tiene **solo in memoria**; l'interfaccia mostra l'avanzamento. Al riavvio vengono rilette. Il DuckDB httpfs viene scaricato automaticamente la prima volta.
 
+## Analisi salvate ed evidenze
+
+«Salva analisi» (Panoramica, Esplora, Confronta) invia al server solo la specifica: filtri, misura e criteri. Il server calcola il risultato e registra in PostgreSQL specifica, snapshot, versione delle regole, risultato con impronta SHA-256 e insieme esatto dei post considerati. Da un'anteprima, «Cita come evidenza» aggiunge un post con ruolo (sostiene, contraddice, contesto) e copia del testo letta dal corpus.
+
+Il risultato salvato non si modifica. «Verifica» lo ricalcola e controlla ogni citazione (presenza, testo invariato, appartenenza al perimetro). Titolo, nota ed evidenze si possono modificare. Canvas e progetti, quando ci saranno, resteranno nel browser e faranno riferimento a queste analisi.
+
+Il registro sta nel volume Docker `postgres_data`: `docker compose down -v` lo cancella. Backup:
+
+```powershell
+docker compose exec -T postgres pg_dump -U observatory observatory > backup.sql
+```
+
+Se cambia il significato di un calcolo, incrementare `ENGINE_VERSION` in [service.py](backend/src/observatory/analyses/service.py). Le modifiche di schema vanno in `backend/migrations/versions` e sono applicate al primo accesso.
+
 ## Verifiche
 
 ```powershell
@@ -59,7 +79,7 @@ Il frontend inoltra `/api/*` a `OBS_API_BASE_URL` (default `http://127.0.0.1:800
 cd frontend; npm run typecheck; npm run build
 ```
 
-Dopo modifiche ai contratti API, con il backend attivo: `npm run gen:api`.
+I test del registro usano SQLite; con `OBS_TEST_DATABASE_URL` girano su un database PostgreSQL di prova (**viene svuotato**). Dopo modifiche ai contratti API, con il backend attivo: `npm run gen:api`.
 
 ## Dati: cosa viene letto
 

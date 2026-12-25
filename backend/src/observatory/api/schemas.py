@@ -1,9 +1,12 @@
 """Response contracts; the frontend types are generated from the resulting OpenAPI schema."""
 
 from datetime import date, datetime
-from typing import Any
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints, model_validator
+
+from observatory.corpus.filters import FilterSpec
+from observatory.corpus.text import parse_query
 
 
 class Meta(BaseModel):
@@ -354,3 +357,89 @@ class Sample(BaseModel):
     columns: list[str]
     rows: list[list[Any]]
     snapshot: str
+
+
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Note = Annotated[str, StringConstraints(max_length=4000)]
+Term = Annotated[str, StringConstraints(max_length=100)]
+
+
+class AnalysisCreate(BaseModel):
+    title: Title
+    note: Note = ""
+    kind: Literal["overview", "compare"]
+    filters: FilterSpec = Field(default_factory=FilterSpec)
+    measure: Literal["topics", "terms"] = "topics"
+    terms: list[Term] = Field(default_factory=list, max_length=6)
+
+    @model_validator(mode="after")
+    def check_terms(self) -> "AnalysisCreate":
+        if self.kind == "compare" and self.measure == "terms":
+            if not any(parse_query(term) for term in self.terms):
+                raise ValueError("Indica almeno un criterio da confrontare")
+        return self
+
+
+class AnalysisUpdate(BaseModel):
+    title: Title | None = None
+    note: Note | None = None
+
+
+class EvidenceCreate(BaseModel):
+    post_id: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    role: Literal["supports", "contests", "context"] = "supports"
+    note: Note = ""
+
+
+class Evidence(BaseModel):
+    id: str
+    post_id: str
+    role: str
+    note: str
+    snapshot_core: str
+    author_name: str
+    party: str
+    published_at: datetime
+    uri: str
+    quotation: str
+    content_hash: str
+    in_population: bool
+    created_at: datetime
+
+
+class AnalysisSummary(BaseModel):
+    id: str
+    title: str
+    note: str
+    kind: str
+    spec: dict[str, Any]
+    snapshot_core: str
+    engine_version: str
+    result_hash: str
+    population: int
+    created_at: datetime
+    evidence_count: int
+
+
+class AnalysisDetail(AnalysisSummary):
+    snapshot_embeddings: str
+    result: dict[str, Any]
+    evidence: list[Evidence]
+
+
+class EvidenceCheck(BaseModel):
+    evidence_id: str
+    found: bool
+    text_unchanged: bool
+    in_population: bool
+
+
+class Verification(BaseModel):
+    reproduced: bool
+    stored_result_intact: bool
+    same_snapshot: bool
+    same_engine_version: bool
+    current_snapshot: str
+    current_population: int
+    differences: list[str]
+    evidence: list[EvidenceCheck]

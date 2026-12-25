@@ -7,6 +7,7 @@ import { useData, usePreferences } from "@/app/providers";
 import Chart from "@/components/Chart";
 import ChartFrame from "@/components/ChartFrame";
 import FilterBar from "@/components/FilterBar";
+import SaveAnalysis from "@/components/SaveAnalysis";
 import { heatmap, multiLine } from "@/lib/charts";
 import type { Schemas } from "@/lib/client";
 import { filterParams } from "@/lib/filters";
@@ -121,6 +122,9 @@ function Compare() {
         onReset={() => replace(new URLSearchParams(measure === "terms" ? { measure } : {}))}
       />
       {defaultPeriod && <p className="meta">Periodo predefinito: 2025, l&apos;anno con la copertura principale del corpus.</p>}
+      <div>
+        <SaveAnalysis kind="compare" filters={effective} measure={measure} terms={terms} suggestedTitle={measure === "terms" ? `Confronto: ${terms.join(", ")}` : "Confronto dei temi tra partiti"} />
+      </div>
       {error && <p className="warn" role="alert">{error.message}</p>}
       {!shown && !error && <p className="meta" role="status">Calcolo in corso…</p>}
       {shown && shown.meta.population === 0 && <p className="panel">Nessun post nel perimetro selezionato.</p>}

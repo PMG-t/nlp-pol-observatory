@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenText, Columns3, Compass, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Settings2 } from "lucide-react";
+import { Bookmark, BookOpenText, Columns3, Compass, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -14,6 +14,7 @@ const NAV = [
   { href: "/", label: "Panoramica", icon: LayoutDashboard },
   { href: "/explore", label: "Esplora", icon: Compass },
   { href: "/compare", label: "Confronta", icon: Columns3 },
+  { href: "/analyses", label: "Analisi salvate", icon: Bookmark },
   { href: "/methodology", label: "Metodologia", icon: BookOpenText },
 ];
 const PLANNED = ["Analizza", "Workspace", "Approfondimenti"];
@@ -63,7 +64,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <Link href="/" className="shrink-0 font-serif text-base font-bold no-underline">
           <span className="text-accent">▍</span>Osservatorio <span className="hidden sm:inline">NLP-POL</span>
         </Link>
-        <div className="flex flex-1 justify-center"><SearchPalette /></div>
+        <div className="flex min-w-0 flex-1 justify-center"><SearchPalette /></div>
         {status && (
           <Link href="/methodology" className="meta hidden shrink-0 no-underline lg:block" title="Revisione della sorgente">
             Snapshot {status.snapshot.core.revision.slice(0, 7)}

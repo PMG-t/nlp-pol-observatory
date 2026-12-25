@@ -8,19 +8,36 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, params?: URLSearchParams, signal?: AbortSignal, method = "GET"): Promise<T> {
+type ErrorBody = { code?: string; message?: string; detail?: string | { msg: string }[] };
+
+export async function api<T>(
+  path: string,
+  params?: URLSearchParams,
+  signal?: AbortSignal,
+  method = "GET",
+  body?: unknown,
+): Promise<T> {
   const query = params?.toString();
   let response: Response;
   try {
-    response = await fetch(`/api/v1${path}${query ? `?${query}` : ""}`, { method, signal });
+    response = await fetch(`/api/v1${path}${query ? `?${query}` : ""}`, {
+      method,
+      signal,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError(0, "unreachable", "Il server dell'Osservatorio non risponde.");
   }
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { code?: string; message?: string; detail?: string } | null;
-    const code = body?.code ?? (response.status >= 500 && !body ? "unreachable" : "http_error");
-    throw new ApiError(response.status, code, body?.message ?? body?.detail ?? `Errore ${response.status}`);
+    const error = (await response.json().catch(() => null)) as ErrorBody | null;
+    const code = error?.code ?? (response.status >= 500 && !error ? "unreachable" : "http_error");
+    const detail = Array.isArray(error?.detail) ? error.detail.map((d) => d.msg).join("; ") : error?.detail;
+    throw new ApiError(response.status, code, error?.message ?? detail ?? `Errore ${response.status}`);
   }
-  return (await response.json()) as T;
+  return (response.status === 204 ? undefined : await response.json()) as T;
 }
+
+export const send = <T,>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown) =>
+  api<T>(path, undefined, undefined, method, body);

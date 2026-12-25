@@ -8,6 +8,7 @@ import { useData } from "@/app/providers";
 import type { Schemas } from "@/lib/client";
 import { fmt } from "@/lib/format";
 import { HATE } from "@/lib/palette";
+import CiteEvidence from "./CiteEvidence";
 import { Highlighted, Party } from "./PostList";
 import Reactions, { LEGACY_WARNING, Proportions, useSentimentParts } from "./Reactions";
 
@@ -25,7 +26,10 @@ export default function PostPanel({ id, q, onClose }: { id: string; q?: string; 
 
   useEffect(() => {
     panel.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && e.target.matches("input, textarea, select");
+      if (e.key === "Escape" && !typing) close.current();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [id]);
@@ -59,9 +63,12 @@ export default function PostPanel({ id, q, onClose }: { id: string; q?: string; 
           <p className="prose-serif border-l-2 border-line pl-3">
             {post.caption.length ? <Highlighted segments={post.caption} /> : <em className="text-muted">Nessun testo</em>}
           </p>
-          <a className="btn self-start" href={post.uri} target="_blank" rel="noopener noreferrer">
-            <ExternalLink size={14} aria-hidden /> Originale su Instagram
-          </a>
+          <div className="flex flex-wrap items-start gap-2">
+            <a className="btn" href={post.uri} target="_blank" rel="noopener noreferrer">
+              <ExternalLink size={14} aria-hidden /> Originale su Instagram
+            </a>
+          </div>
+          <CiteEvidence key={post.id} postId={post.id} />
           {post.collaborators.length > 0 && (
             <p className="meta">Contenuto condiviso con: {post.collaborators.map((c) => c.name).join(", ")}.</p>
           )}
