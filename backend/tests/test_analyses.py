@@ -1,26 +1,9 @@
 """Saved analyses on SQLite by default; set OBS_TEST_DATABASE_URL to run them on PostgreSQL."""
 
-import os
-
-import pytest
-import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
 from observatory.analyses.db import Database
-from observatory.analyses.store import metadata
 from observatory.main import create_app
-
-
-@pytest.fixture
-def database(tmp_path) -> Database:
-    url = os.environ.get("OBS_TEST_DATABASE_URL")
-    if url:
-        cleanup = sa.create_engine(url)
-        with cleanup.begin() as connection:
-            metadata.drop_all(connection)
-            connection.execute(sa.text("DROP TABLE IF EXISTS alembic_version"))
-        cleanup.dispose()
-    return Database(url or f"sqlite:///{(tmp_path / 'registry.db').as_posix()}")
 
 
 def _save(client, **overrides) -> dict:

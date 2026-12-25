@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     obs_embeddings_revision: str = "2474cadded9f0947803984b2fa5ef110e46f24db"
     obs_duckdb_memory_limit: str = "4GB"
 
+    # Paid AI calls stop at this cumulative spend. 0 (default) disables them.
+    obs_embedding_budget_usd: float = 0.0
+    obs_embedding_model: str = "text-embedding-3-small"
+    obs_embedding_dimensions: int = 1536
+    # Official list price checked on 2026-12-25; update together with the model.
+    obs_embedding_price_per_million: float = 0.02
+
     # Local registry of saved analyses (Docker Compose service). OBS_DATABASE_URL overrides.
     obs_database_url: SecretStr | None = None
     postgres_db: str = "observatory"

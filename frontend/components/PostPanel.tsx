@@ -11,6 +11,7 @@ import { HATE } from "@/lib/palette";
 import CiteEvidence from "./CiteEvidence";
 import { Highlighted, Party } from "./PostList";
 import Reactions, { LEGACY_WARNING, Proportions, useSentimentParts } from "./Reactions";
+import SimilarPosts from "./SimilarPosts";
 
 /** Contextual preview of one record: opening it never changes route or filters. */
 export default function PostPanel({ id, q, onClose }: { id: string; q?: string; onClose: () => void }) {
@@ -102,6 +103,7 @@ export default function PostPanel({ id, q, onClose }: { id: string; q?: string; 
               <p className="flex flex-wrap gap-1">{post.keyphrases.map((k) => <span key={k.keyphrase} className="tag" title={`score ${k.score.toFixed(2)}`}>{k.keyphrase}</span>)}</p>
             )}
           </section>
+          <SimilarPosts key={`similar-${post.id}`} postId={post.id} />
           <section className="meta border-t border-line pt-2">
             <p>ID sorgente <code>{post.id}</code> · shortcode <code>{post.shortcode}</code></p>
             <p>

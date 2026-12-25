@@ -1,0 +1,66 @@
+"""Server-side spending cap. Every request is recorded before it is sent."""
+
+import uuid
+from datetime import datetime, timezone
+
+import sqlalchemy as sa
+
+from observatory.analyses.db import Database
+
+usage = sa.table(
+    "ai_usage",
+    sa.column("id"),
+    sa.column("created_at", sa.DateTime(timezone=True)),
+    sa.column("purpose"),
+    sa.column("space_id"),
+    sa.column("tokens"),
+    sa.column("cost_usd"),
+    sa.column("status"),
+)
+
+
+class BudgetExceeded(RuntimeError):
+    pass
+
+
+class Ledger:
+    def __init__(self, database: Database, budget_usd: float, price_per_million: float):
+        self.database = database
+        self.budget_usd = budget_usd
+        self.price_per_million = price_per_million
+
+    def cost(self, tokens: int) -> float:
+        return tokens * self.price_per_million / 1_000_000
+
+    def spent(self) -> float:
+        """Includes pending and uncertain requests: they may have been billed."""
+        with self.database.transaction() as connection:
+            query = sa.select(sa.func.coalesce(sa.func.sum(usage.c.cost_usd), 0)).where(usage.c.status != "failed")
+            return float(connection.execute(query).scalar_one())
+
+    def reserve(self, purpose: str, space_id: str, estimated_tokens: int) -> str:
+        estimate = self.cost(estimated_tokens)
+        spent = self.spent()
+        if spent + estimate > self.budget_usd:
+            raise BudgetExceeded(
+                f"Tetto di spesa raggiunto: spesi {spent:.4f} $ di {self.budget_usd:.2f} $ "
+                "(OBS_EMBEDDING_BUDGET_USD in .env)."
+            )
+        entry = str(uuid.uuid4())
+        with self.database.transaction() as connection:
+            connection.execute(
+                usage.insert().values(
+                    id=entry, created_at=datetime.now(timezone.utc), purpose=purpose, space_id=space_id,
+                    tokens=estimated_tokens, cost_usd=estimate, status="pending",
+                )
+            )
+        return entry
+
+    def settle(self, entry: str, status: str, tokens: int | None = None) -> None:
+        values: dict = {"status": status}
+        if status == "failed":
+            values.update(tokens=0, cost_usd=0.0)
+        elif tokens is not None:
+            values.update(tokens=tokens, cost_usd=self.cost(tokens))
+        with self.database.transaction() as connection:
+            connection.execute(usage.update().where(usage.c.id == entry).values(values))

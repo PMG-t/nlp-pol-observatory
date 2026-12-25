@@ -211,6 +211,15 @@ def _post_items(cursor, where: str, params: list, order: str, limit: int, offset
     return rows
 
 
+def posts_by_id(engine: CorpusEngine, ids: list[str]) -> list[dict]:
+    """List items for the given posts, in the given order."""
+    if not ids:
+        return []
+    items = _post_items(engine.cursor(), "list_contains(?::VARCHAR[], p.id)", [ids], "p.id", len(ids), 0, [])
+    position = {post_id: index for index, post_id in enumerate(ids)}
+    return sorted(items, key=lambda item: position[item["id"]])
+
+
 def search_posts(engine: CorpusEngine, spec: FilterSpec, sort: str, page: int, size: int) -> dict:
     cursor = engine.cursor()
     where, params = compile_filter(spec)

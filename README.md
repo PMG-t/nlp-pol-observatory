@@ -1,6 +1,6 @@
 # Osservatorio NLP-POL
 
-Osservatorio locale sulla comunicazione politica italiana. Interroga il corpus NLP-POL direttamente da Hugging Face e offre: Panoramica statistica, Esplora (post, profili, Dataset Explorer), Confronta (temi legacy o criteri lessicali per partito), schede profilo, anteprime dei record, ricerca universale (Ctrl K), **analisi salvate con evidenze citate e verificabili** e Metodologia con controllo qualità. Non include ancora ricerca semantica, AI, annotazioni, Workspace o pubblicazione.
+Osservatorio locale sulla comunicazione politica italiana. Interroga il corpus NLP-POL direttamente da Hugging Face e offre: Panoramica statistica, Esplora (post, profili, Dataset Explorer), **ricerca per parole e per significato**, Confronta (temi legacy o criteri lessicali per partito), schede profilo, anteprime dei record, ricerca universale (Ctrl K), analisi salvate con evidenze citate e verificabili e Metodologia con controllo qualità. Non include ancora classificazione semantica, chat AI, Workspace o pubblicazione.
 
 ## Specifiche e Copilot
 
@@ -14,6 +14,7 @@ nlp-pol-observatory/
     api/            router e contratti Pydantic (schemas.py)
     corpus/         sorgente HF, motore DuckDB, proiezioni, filtri, query, QC, dataset
     analyses/       registro PostgreSQL: analisi salvate, evidenze, verifica
+    semantic/       embedding riprendibili, tetto di spesa, ricerca per somiglianza
   backend/migrations/  Alembic
   backend/tests/
   frontend/
@@ -29,7 +30,7 @@ Creare moduli di dominio, pipeline, migrazioni e adapter quando servono; evitare
 
 ## Prerequisiti
 
-Python 3.11 o 3.12, Node.js 22 o 24 LTS, npm, accesso di rete a Hugging Face e Docker Desktop per PostgreSQL ([compose.yaml](compose.yaml)). Senza database l'esplorazione funziona, le analisi salvate no. Nessuna chiave AI richiesta.
+Python 3.11 o 3.12, Node.js 22 o 24 LTS, npm, accesso di rete a Hugging Face e Docker Desktop per PostgreSQL con pgvector ([compose.yaml](compose.yaml)). Senza database l'esplorazione per parole funziona; analisi salvate e ricerca per significato no. La chiave OpenAI serve solo per la ricerca per significato.
 
 Alla prima installazione copia `.env.example` in `.env` e imposta una password locale in `POSTGRES_PASSWORD`. PostgreSQL è esposto solo su `127.0.0.1:5433`, per non entrare in conflitto con un'installazione sulla 5432.
 
@@ -58,6 +59,20 @@ Apri http://127.0.0.1:3000 (API e documentazione: http://127.0.0.1:8000/docs). I
 
 Il frontend inoltra `/api/*` a `OBS_API_BASE_URL` (default `http://127.0.0.1:8000`). Alla prima richiesta il backend legge dalle revisioni fissate circa 70 MB di colonne selezionate (10–20 secondi, dipende dalla rete) e le tiene **solo in memoria**; l'interfaccia mostra l'avanzamento. Al riavvio vengono rilette. Il DuckDB httpfs viene scaricato automaticamente la prima volta.
 
+## Ricerca per significato
+
+In Esplora, «Significato» ordina i post per vicinanza semantica al testo cercato; nell'anteprima di un post, «Trova post simili» usa i vettori già calcolati. È una **classifica**: non dice quanti post parlano di un tema.
+
+Gli embedding (OpenAI `text-embedding-3-small`, 1536 dimensioni) si calcolano con [\_\_scripts\_\_/embed.cmd](__scripts__/embed.cmd), che elabora solo ciò che manca:
+
+- serve `OPENAI_API_KEY` in `.env` e un tetto `OBS_EMBEDDING_BUDGET_USD` maggiore di zero (default 0, cioè nessuna spesa);
+- al provider vengono inviate le caption dei post (mai i commenti) e i testi che cerchi;
+- ogni richiesta è registrata prima dell'invio; quelle dall'esito incerto contano nel tetto;
+- ogni blocco è salvato in `data/embeddings/` (copia canonica). `Ctrl+C` o lo spegnimento non fanno perdere il lavoro pagato e PostgreSQL si ricostruisce da lì senza nuove chiamate. **Non cancellare la cartella** se non vuoi ripagarla;
+- la ricerca è esatta (nessun indice approssimato).
+
+Gli embedding MiniLM della sorgente restano remoti; lo schema permette di aggiungerli come secondo spazio.
+
 ## Analisi salvate ed evidenze
 
 «Salva analisi» (Panoramica, Esplora, Confronta) invia al server solo la specifica: filtri, misura e criteri. Il server calcola il risultato e registra in PostgreSQL specifica, snapshot, versione delle regole, risultato con impronta SHA-256 e insieme esatto dei post considerati. Da un'anteprima, «Cita come evidenza» aggiunge un post con ruolo (sostiene, contraddice, contesto) e copia del testo letta dal corpus.
@@ -79,7 +94,7 @@ Se cambia il significato di un calcolo, incrementare `ENGINE_VERSION` in [servic
 cd frontend; npm run typecheck; npm run build
 ```
 
-I test del registro usano SQLite; con `OBS_TEST_DATABASE_URL` girano su un database PostgreSQL di prova (**viene svuotato**). Dopo modifiche ai contratti API, con il backend attivo: `npm run gen:api`.
+I test usano SQLite e un provider AI finto (nessuna spesa). Con `OBS_TEST_DATABASE_URL` girano su un database PostgreSQL di prova il cui nome contiene «test» (**viene svuotato**), inclusa la ricerca vettoriale. Dopo modifiche ai contratti API, con il backend attivo: `npm run gen:api`.
 
 ## Dati: cosa viene letto
 

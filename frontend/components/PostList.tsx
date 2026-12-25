@@ -21,9 +21,14 @@ export function Party({ name }: { name: string }) {
   );
 }
 
-type Props = { items: Schemas["PostItem"][]; selected?: string | null; onSelect: (id: string) => void };
+type Props = {
+  items: Schemas["PostItem"][];
+  selected?: string | null;
+  onSelect: (id: string) => void;
+  note?: (id: string) => string;
+};
 
-export default function PostList({ items, selected, onSelect }: Props) {
+export default function PostList({ items, selected, onSelect, note }: Props) {
   return (
     <ul className="stack">
       {items.map((post) => (
@@ -43,6 +48,7 @@ export default function PostList({ items, selected, onSelect }: Props) {
               {post.sentiment && <span title="Etichetta legacy non validata">tono: {SENTIMENT[post.sentiment as keyof typeof SENTIMENT].label.toLowerCase()}</span>}
               {post.collaboration && <span className="tag">collaborazione</span>}
               {post.observations > 1 && <span className="tag">osservato {post.observations} volte</span>}
+              {note && <span className="tag">{note(post.id)}</span>}
             </span>
             <span className="prose-serif mt-1 line-clamp-3 block text-[15px]!">
               {post.snippet.length ? <Highlighted segments={post.snippet} /> : <em className="text-muted">Nessun testo</em>}

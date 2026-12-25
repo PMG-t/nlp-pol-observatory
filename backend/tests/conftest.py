@@ -1,10 +1,13 @@
 """Small synthetic Parquet corpus for technical tests only (never exposed as results)."""
 
+import os
 from pathlib import Path
 
 import duckdb
 import pytest
+import sqlalchemy as sa
 
+from observatory.analyses.db import Database
 from observatory.corpus.engine import CorpusEngine
 from observatory.corpus.sources import LocalSource
 
@@ -77,3 +80,17 @@ def make_engine(tmp_path: Path):
 @pytest.fixture
 def engine(make_engine) -> CorpusEngine:
     return make_engine()
+
+
+@pytest.fixture
+def database(tmp_path) -> Database:
+    """SQLite by default; OBS_TEST_DATABASE_URL points to a disposable PostgreSQL database."""
+    url = os.environ.get("OBS_TEST_DATABASE_URL")
+    if url:
+        engine = sa.create_engine(url)
+        assert "test" in engine.url.database, "Refusing to wipe a database whose name lacks 'test'"
+        with engine.begin() as connection:
+            connection.execute(sa.text("DROP SCHEMA public CASCADE"))
+            connection.execute(sa.text("CREATE SCHEMA public"))
+        engine.dispose()
+    return Database(url or f"sqlite:///{(tmp_path / 'registry.db').as_posix()}")

@@ -8,9 +8,12 @@ from observatory.analyses.db import Database, DatabaseUnavailable
 from observatory.api.analyses import router as analyses_router
 from observatory.api.corpus import router as corpus_router
 from observatory.api.health import router as health_router
+from observatory.api.semantic import router as semantic_router
 from observatory.config import Settings, get_settings
 from observatory.corpus.engine import CorpusEngine, CorpusNotReady
 from observatory.corpus.sources import HubSource
+from observatory.semantic.ledger import BudgetExceeded
+from observatory.semantic.service import SemanticService, SemanticUnavailable
 
 
 def build_engine(settings: Settings) -> CorpusEngine:
@@ -24,13 +27,25 @@ def build_engine(settings: Settings) -> CorpusEngine:
     )
 
 
-def create_app(engine: CorpusEngine | None = None, database: Database | None = None) -> FastAPI:
+def create_app(
+    engine: CorpusEngine | None = None,
+    database: Database | None = None,
+    semantic: SemanticService | None = None,
+) -> FastAPI:
     app = FastAPI(title="Osservatorio NLP-POL", version="0.1.0")
     app.state.engine = engine or build_engine(get_settings())
     app.state.database = database or Database(get_settings().database_url)
+    app.state.semantic = semantic or SemanticService.from_settings(get_settings(), app.state.database)
     app.include_router(health_router, prefix="/api/v1")
     app.include_router(corpus_router, prefix="/api/v1")
     app.include_router(analyses_router, prefix="/api/v1")
+    app.include_router(semantic_router, prefix="/api/v1")
+
+    @app.exception_handler(SemanticUnavailable)
+    @app.exception_handler(BudgetExceeded)
+    def semantic_unavailable(_: Request, exc: RuntimeError) -> JSONResponse:
+        code = "budget_exceeded" if isinstance(exc, BudgetExceeded) else "semantic_unavailable"
+        return JSONResponse({"code": code, "message": str(exc), "retryable": False}, status_code=503)
 
     @app.exception_handler(DatabaseUnavailable)
     def database_unavailable(_: Request, exc: DatabaseUnavailable) -> JSONResponse:

@@ -14,6 +14,7 @@ type Props = {
   onChange: (patch: Partial<Filters>) => void;
   onReset: () => void;
   fields?: ("q" | "party" | "topic" | "period" | "sentiment" | "comments")[];
+  placeholder?: string;
 };
 
 export function PeriodPresets({ filters, onChange }: Pick<Props, "filters" | "onChange">) {
@@ -26,7 +27,7 @@ export function PeriodPresets({ filters, onChange }: Pick<Props, "filters" | "on
   );
 }
 
-export default function FilterBar({ filters, onChange, onReset, fields = ["q", "party", "topic", "period", "sentiment", "comments"] }: Props) {
+export default function FilterBar({ filters, onChange, onReset, placeholder, fields = ["q", "party", "topic", "period", "sentiment", "comments"] }: Props) {
   const { data: facets } = useData<Schemas["Facets"]>("/facets");
   const { data: profiles } = useData<Schemas["ProfileList"]>("/profiles", undefined, filters.profile.length > 0);
   const [text, setText] = useState(filters.q);
@@ -48,7 +49,7 @@ export default function FilterBar({ filters, onChange, onReset, fields = ["q", "
     <div className="stack">
       {has("q") && (
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); onChange({ q: text.trim() }); }}>
-          <input className="control flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder='Cerca nelle caption: parole, "frase esatta", -escludi' aria-label="Cerca nelle caption" />
+          <input className="control flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder ?? 'Cerca nelle caption: parole, "frase esatta", -escludi'} aria-label="Cerca nelle caption" />
           <button className="btn btn-primary" type="submit">Cerca</button>
         </form>
       )}

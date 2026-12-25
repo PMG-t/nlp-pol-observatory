@@ -330,6 +330,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/semantic/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_v1_semantic_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/semantic/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search */
+        post: operations["search_api_v1_semantic_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/semantic/similar/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Similar */
+        get: operations["similar_api_v1_semantic_similar__post_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -524,6 +575,22 @@ export interface components {
         DatasetDescription: {
             /** Repositories */
             repositories: components["schemas"]["RepositoryDescription"][];
+        };
+        /** EmbeddingRun */
+        EmbeddingRun: {
+            /** Status */
+            status: string;
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+            /** Error */
+            error: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** Evidence */
         Evidence: {
@@ -907,6 +974,40 @@ export interface components {
             /** Complete */
             complete: boolean;
         };
+        /** RankedPost */
+        RankedPost: {
+            /** Id */
+            id: string;
+            /** Profile Id */
+            profile_id: string | null;
+            /** Name */
+            name: string;
+            /** Handle */
+            handle: string;
+            /** Party */
+            party: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Snippet */
+            snippet: components["schemas"]["Segment"][];
+            /** Topics */
+            topics: string[];
+            /** Sentiment */
+            sentiment: string | null;
+            /** Comments */
+            comments: number | null;
+            /** Uri */
+            uri: string;
+            /** Collaboration */
+            collaboration: boolean;
+            /** Observations */
+            observations: number;
+            /** Similarity */
+            similarity: number;
+        };
         /** Reactions */
         Reactions: {
             /** Posts With Comments */
@@ -957,6 +1058,46 @@ export interface components {
             text: string;
             /** Match */
             match: boolean;
+        };
+        /** SemanticQuery */
+        SemanticQuery: {
+            /** Q */
+            q: string;
+            filters?: components["schemas"]["FilterSpec"];
+            /**
+             * Limit
+             * @default 30
+             */
+            limit: number;
+        };
+        /** SemanticResults */
+        SemanticResults: {
+            /** Space */
+            space: string;
+            /** Snapshot */
+            snapshot: string;
+            /** Eligible */
+            eligible: number;
+            /** Embedded In Corpus */
+            embedded_in_corpus: number;
+            /** Method */
+            method: string;
+            /** Items */
+            items: components["schemas"]["RankedPost"][];
+        };
+        /** SemanticStatus */
+        SemanticStatus: {
+            /** Space */
+            space: string;
+            /** Embedded */
+            embedded: number;
+            /** Key Configured */
+            key_configured: boolean;
+            /** Spent Usd */
+            spent_usd: number;
+            /** Budget Usd */
+            budget_usd: number;
+            run: components["schemas"]["EmbeddingRun"] | null;
         };
         /** SentimentCounts */
         SentimentCounts: {
@@ -1763,6 +1904,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Verification"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_semantic_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SemanticStatus"];
+                };
+            };
+        };
+    };
+    search_api_v1_semantic_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SemanticQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SemanticResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    similar_api_v1_semantic_similar__post_id__get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SemanticResults"];
                 };
             };
             /** @description Validation Error */

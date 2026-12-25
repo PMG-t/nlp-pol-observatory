@@ -39,10 +39,11 @@ export default function Methodology() {
           <li><strong>Post</strong>: pubblicazione attribuita a un profilo. Le ri-osservazioni (stesso shortcode e autore) contano una volta; i contenuti condivisi tra profili compaiono per ciascuno.</li>
           <li><strong>Commenti</strong>: aggregati per post, letti dalla sola osservazione canonica. Testi e username non vengono mai richiesti; sotto 10 commenti le distribuzioni sono nascoste.</li>
           <li><strong>Partito</strong>: affiliazione registrata nello snapshot, non necessariamente alla data del post.</li>
-          <li><strong>Ricerca</strong>: criterio lessicale deterministico, senza maiuscole e accenti. Misura le parole usate, non posizioni o intenzioni. Varianti tipografiche Unicode (es. corsivi decorativi) non sono normalizzate.</li>
+          <li><strong>Ricerca per parole</strong>: criterio deterministico, senza maiuscole e accenti. Misura le parole usate, non posizioni o intenzioni. Varianti tipografiche Unicode (es. corsivi decorativi) non sono normalizzate.</li>
+          <li><strong>Ricerca per significato</strong>: somiglianza coseno esatta tra gli embedding OpenAI (text-embedding-3-small, 1.536 dimensioni) del testo cercato e delle caption. Produce una classifica, non una quota: non va usata per contare quanti post parlano di un tema.</li>
           <li><strong>Temi, tono, discorso d&apos;odio</strong>: annotazioni legacy della sorgente, con modello e validazione non documentati. Solo esplorative: non sono prove.</li>
           <li><strong>Orari</strong>: privi di fuso nella sorgente; mostrati come registrati.</li>
-          <li><strong>Embedding</strong>: disponibili in remoto (MiniLM, 384 dimensioni) ma non ancora utilizzati.</li>
+          <li><strong>Embedding della sorgente</strong>: disponibili in remoto (MiniLM, 384 dimensioni) ma non ancora utilizzati.</li>
         </ul>
       </section>
 

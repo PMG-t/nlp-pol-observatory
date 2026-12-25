@@ -12,18 +12,18 @@ dependencies = [
   "duckdb>=1.4,<2",
   "fastapi>=0.115,<1",
   "httpx>=0.28,<1",
+  "openai>=1.68,<3",
   "psycopg[binary]>=3.2,<4",
+  "pyarrow>=18",
   "pydantic>=2.10,<3",
   "pydantic-settings>=2.7,<3",
   "sqlalchemy>=2,<3",
+  "tiktoken>=0.8,<1",
   "uvicorn[standard]>=0.34,<1",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.3,<10"]
-# Install only when the corresponding domain is implemented.
-data = ["pgvector>=0.3,<1"]
-ai = ["openai>=1.68,<3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

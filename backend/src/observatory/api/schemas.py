@@ -443,3 +443,39 @@ class Verification(BaseModel):
     current_population: int
     differences: list[str]
     evidence: list[EvidenceCheck]
+
+
+class EmbeddingRun(BaseModel):
+    status: str
+    done: int
+    total: int
+    error: str | None
+    updated_at: datetime
+
+
+class SemanticStatus(BaseModel):
+    space: str
+    embedded: int
+    key_configured: bool
+    spent_usd: float
+    budget_usd: float
+    run: EmbeddingRun | None
+
+
+class SemanticQuery(BaseModel):
+    q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=300)]
+    filters: FilterSpec = Field(default_factory=FilterSpec)
+    limit: int = Field(default=30, ge=1, le=100)
+
+
+class RankedPost(PostItem):
+    similarity: float
+
+
+class SemanticResults(BaseModel):
+    space: str
+    snapshot: str
+    eligible: int
+    embedded_in_corpus: int
+    method: str
+    items: list[RankedPost]

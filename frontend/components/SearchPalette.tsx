@@ -40,6 +40,7 @@ export default function SearchPalette() {
   const options: Option[] = needle
     ? [
         { id: "text", kind: "Testo", label: `Cerca "${needle}" nei post`, href: `/explore?${filterParams({ q: needle })}` },
+        { id: "meaning", kind: "Significato", label: `Post vicini a "${needle}"`, hint: "ricerca semantica", href: `/explore?mode=meaning&${filterParams({ q: needle })}` },
         ...(needle.length >= 2 ? (data?.profiles ?? []) : []).map((p) => ({ id: p.id, kind: "Profilo", label: p.name, hint: `@${p.handle} · ${p.party}`, href: `/entities/${p.id}` })),
         ...(needle.length >= 2 ? (data?.parties ?? []) : []).map((party) => ({ id: party, kind: "Partito", label: party, hint: "post degli affiliati", href: `/explore?${filterParams({ party: [party] })}` })),
       ]
@@ -98,7 +99,7 @@ export default function SearchPalette() {
               </li>
             ))}
           </ul>
-          <p className="meta">La ricerca è lessicale: non usa ancora similarità semantica.</p>
+          <p className="meta">«Testo» cerca le parole; «Significato» ordina i post per vicinanza semantica.</p>
         </form>
       </dialog>
     </>
