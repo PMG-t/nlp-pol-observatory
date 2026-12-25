@@ -1,0 +1,54 @@
+"""API application factory. No network calls or data ingestion until the first data request."""
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
+
+from observatory.api.corpus import router as corpus_router
+from observatory.api.health import router as health_router
+from observatory.config import Settings, get_settings
+from observatory.corpus.engine import CorpusEngine, CorpusNotReady
+from observatory.corpus.sources import HubSource
+
+
+def build_engine(settings: Settings) -> CorpusEngine:
+    token = (settings.hf_token.get_secret_value() if settings.hf_token else "") or None
+    manifests = settings.data_root / "manifests"
+    return CorpusEngine(
+        HubSource(settings.obs_core_repo, settings.obs_core_revision, manifests, token),
+        HubSource(settings.obs_embeddings_repo, settings.obs_embeddings_revision, manifests, token),
+        memory_limit=settings.obs_duckdb_memory_limit,
+        hf_token=token,
+    )
+
+
+def create_app(engine: CorpusEngine | None = None) -> FastAPI:
+    app = FastAPI(title="Osservatorio NLP-POL", version="0.1.0")
+    app.state.engine = engine or build_engine(get_settings())
+    app.include_router(health_router, prefix="/api/v1")
+    app.include_router(corpus_router, prefix="/api/v1")
+
+    @app.exception_handler(CorpusNotReady)
+    def corpus_not_ready(_: Request, exc: CorpusNotReady) -> JSONResponse:
+        return JSONResponse(
+            {
+                "code": "corpus_error" if exc.error else "corpus_loading",
+                "message": exc.error or str(exc),
+                "retryable": True,
+                "stage": exc.stage,
+            },
+            status_code=503,
+        )
+
+    @app.exception_handler(ValueError)
+    def invalid_request(_: Request, exc: ValueError) -> JSONResponse:
+        if isinstance(exc, ValidationError):
+            message = "; ".join(error["msg"] for error in exc.errors())
+        else:
+            message = str(exc)
+        return JSONResponse({"code": "invalid_request", "message": message, "retryable": False}, status_code=422)
+
+    return app
+
+
+app = create_app()
