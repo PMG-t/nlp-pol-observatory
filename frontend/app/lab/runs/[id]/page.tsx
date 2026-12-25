@@ -5,38 +5,16 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 
-import PostList, { Party } from "@/components/PostList";
+import AnalysisChart from "@/components/AnalysisChart";
+import PostList from "@/components/PostList";
 import PostPanel from "@/components/PostPanel";
 import RunLauncher from "@/components/RunLauncher";
 import { apiFilters, describeSpec, specFilters } from "@/lib/analyses";
 import { api, send, type Schemas } from "@/lib/client";
 import { fmt } from "@/lib/format";
-import { LABEL, share, STATUS, STRATUM, usd, type Label } from "@/lib/lab";
+import { LABEL, STATUS, STRATUM, usd, type Label } from "@/lib/lab";
 
-const SMALL = 30;
 const PAGE = 20;
-
-function Breakdown({ title, groups, party }: { title: string; groups: Schemas["GroupTally"][]; party?: boolean }) {
-  return (
-    <section className="panel overflow-x-auto">
-      <h3>{title}</h3>
-      <table className="table num">
-        <thead><tr><th>{party ? "Partito" : "Anno"}</th><th>Sì</th><th>Quota sì</th><th>Incerti</th><th>Post classificati</th></tr></thead>
-        <tbody>
-          {groups.map((g) => (
-            <tr key={g.key}>
-              <td>{party ? <Party name={g.key} /> : g.key}{g.annotated < SMALL && <span className="tag ml-2">campione piccolo</span>}</td>
-              <td>{fmt.int(g.si)}</td>
-              <td>{share(g)}</td>
-              <td>{fmt.int(g.incerto)}</td>
-              <td>{fmt.int(g.annotated)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
 
 function Items({ run }: { run: Schemas["LabRun"] }) {
   const client = useQueryClient();
@@ -172,8 +150,12 @@ export default function Run() {
         </div>
       )}
 
-      {run.by_party.length > 0 && <Breakdown title="Per partito" groups={run.by_party} party />}
-      {run.by_year.length > 0 && <Breakdown title="Per anno" groups={run.by_year} />}
+      {run.kind === "full" && run.status !== "running" && counts.annotated > 0 && (
+        <>
+          <AnalysisChart spec={{ metric: "label_share", group_by: "party", run_id: run.id }} />
+          <Link className="link" href={`/analyze?run=${run.id}&group=party`}>Altre viste, filtri e salvataggio in Analizza →</Link>
+        </>
+      )}
 
       {run.kind === "sample" && run.status === "completed" && (
         <section className="panel stack" aria-label="Estensione">

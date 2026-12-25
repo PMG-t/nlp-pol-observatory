@@ -5,6 +5,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+from observatory.analytics.spec import AnalysisSpec, Cell, ChartSpec
 from observatory.corpus.filters import FilterSpec
 from observatory.corpus.text import parse_query
 
@@ -367,16 +368,20 @@ Term = Annotated[str, StringConstraints(max_length=100)]
 class AnalysisCreate(BaseModel):
     title: Title
     note: Note = ""
-    kind: Literal["overview", "compare"]
+    kind: Literal["overview", "compare", "query"]
     filters: FilterSpec = Field(default_factory=FilterSpec)
     measure: Literal["topics", "terms"] = "topics"
     terms: list[Term] = Field(default_factory=list, max_length=6)
+    # For kind "query": the analysis itself, which carries its own filters.
+    query: AnalysisSpec | None = None
 
     @model_validator(mode="after")
     def check_terms(self) -> "AnalysisCreate":
         if self.kind == "compare" and self.measure == "terms":
             if not any(parse_query(term) for term in self.terms):
                 raise ValueError("Indica almeno un criterio da confrontare")
+        if (self.kind == "query") != (self.query is not None):
+            raise ValueError("Un'analisi costruita richiede la sua specifica, le altre no")
         return self
 
 
@@ -525,10 +530,6 @@ class Tally(BaseModel):
     incerto: int
 
 
-class GroupTally(Tally):
-    key: str
-
-
 class RunSummary(BaseModel):
     id: str
     version_id: str
@@ -572,10 +573,29 @@ class LabRun(RunSummary):
     snapshot: str
     strata: dict[str, Tally]
     estimate: ShareEstimate | None
-    by_party: list[GroupTally]
-    by_year: list[GroupTally]
     unverified_quotes: int
     review: ReviewSummary
+
+
+class FullRun(RunSummary):
+    name: str
+    definition_id: str
+
+
+class AnalysisResult(BaseModel):
+    spec: AnalysisSpec
+    meta: Meta
+    title: str
+    denominator: str
+    chart: ChartSpec
+    cells: list[Cell]
+
+
+class PointPosts(BaseModel):
+    total: int
+    page: int
+    size: int
+    items: list[PostItem]
 
 
 class LabItem(BaseModel):

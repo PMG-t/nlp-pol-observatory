@@ -457,7 +457,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Full Runs */
+        get: operations["full_runs_api_v1_lab_runs_get"];
         put?: never;
         /** Start */
         post: operations["start_api_v1_lab_runs_post"];
@@ -552,6 +553,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Query */
+        post: operations["query_api_v1_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/query/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Posts */
+        post: operations["posts_api_v1_query_posts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -569,7 +604,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "overview" | "compare";
+            kind: "overview" | "compare" | "query";
             filters?: components["schemas"]["FilterSpec"];
             /**
              * Measure
@@ -579,6 +614,7 @@ export interface components {
             measure: "topics" | "terms";
             /** Terms */
             terms?: string[];
+            query?: components["schemas"]["AnalysisSpec"] | null;
         };
         /** AnalysisDetail */
         AnalysisDetail: {
@@ -618,6 +654,40 @@ export interface components {
             /** Evidence */
             evidence: components["schemas"]["Evidence"][];
         };
+        /** AnalysisResult */
+        AnalysisResult: {
+            spec: components["schemas"]["AnalysisSpec"];
+            meta: components["schemas"]["Meta"];
+            /** Title */
+            title: string;
+            /** Denominator */
+            denominator: string;
+            chart: components["schemas"]["ChartSpec"];
+            /** Cells */
+            cells: components["schemas"]["Cell"][];
+        };
+        /**
+         * AnalysisSpec
+         * @description What to measure, how to group it and on which posts. Never carries numbers.
+         */
+        AnalysisSpec: {
+            /**
+             * Metric
+             * @default posts
+             * @enum {string}
+             */
+            metric: "posts" | "comments" | "label_share";
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "month" | "year" | "party" | "profile" | "topic";
+            /** Split By */
+            split_by?: ("month" | "year" | "party" | "profile" | "topic") | null;
+            filters?: components["schemas"]["FilterSpec"];
+            /** Run Id */
+            run_id?: string | null;
+        };
         /** AnalysisSummary */
         AnalysisSummary: {
             /** Id */
@@ -654,6 +724,56 @@ export interface components {
             title?: string | null;
             /** Note */
             note?: string | null;
+        };
+        /** Axis */
+        Axis: {
+            /**
+             * Dimension
+             * @enum {string}
+             */
+            dimension: "month" | "year" | "party" | "profile" | "topic";
+            /** Title */
+            title: string;
+            /** Values */
+            values: components["schemas"]["Category"][];
+        };
+        /** Category */
+        Category: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Posts */
+            posts: number;
+        };
+        /** Cell */
+        Cell: {
+            /** X */
+            x: string;
+            /** Series */
+            series: string | null;
+            /** Value */
+            value: number | null;
+            /** Count */
+            count: number;
+            /** Total */
+            total: number | null;
+            /** Small */
+            small: boolean;
+        };
+        /**
+         * ChartSpec
+         * @description Library independent: a renderer draws it and computes nothing.
+         */
+        ChartSpec: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "bar" | "line" | "heatmap";
+            x: components["schemas"]["Axis"];
+            series: components["schemas"]["Axis"] | null;
+            y: components["schemas"]["ValueAxis"];
         };
         /** Collaborator */
         Collaborator: {
@@ -932,20 +1052,36 @@ export interface components {
             /** Treatment */
             treatment: string;
         };
-        /** GroupTally */
-        GroupTally: {
-            /** Posts */
-            posts: number;
-            /** Annotated */
-            annotated: number;
-            /** Si */
-            si: number;
-            /** No */
-            no: number;
-            /** Incerto */
-            incerto: number;
-            /** Key */
-            key: string;
+        /** FullRun */
+        FullRun: {
+            /** Id */
+            id: string;
+            /** Version Id */
+            version_id: string;
+            /** Version Number */
+            version_number: number;
+            /** Kind */
+            kind: string;
+            /** Scope */
+            scope: {
+                [key: string]: unknown;
+            };
+            /** Status */
+            status: string;
+            /** Error */
+            error: string | null;
+            /** Cost Usd */
+            cost_usd: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            counts: components["schemas"]["Tally"];
+            /** Name */
+            name: string;
+            /** Definition Id */
+            definition_id: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1092,10 +1228,6 @@ export interface components {
                 [key: string]: components["schemas"]["Tally"];
             };
             estimate: components["schemas"]["ShareEstimate"] | null;
-            /** By Party */
-            by_party: components["schemas"]["GroupTally"][];
-            /** By Year */
-            by_year: components["schemas"]["GroupTally"][];
             /** Unverified Quotes */
             unverified_quotes: number;
             review: components["schemas"]["ReviewSummary"];
@@ -1159,6 +1291,33 @@ export interface components {
             share: number | null;
             /** Posts Per Profile */
             posts_per_profile: number | null;
+        };
+        /** PointPosts */
+        PointPosts: {
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+            /** Items */
+            items: components["schemas"]["PostItem"][];
+        };
+        /** PointQuery */
+        PointQuery: {
+            spec: components["schemas"]["AnalysisSpec"];
+            /** Selection */
+            selection: components["schemas"]["Selection"][];
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+            /**
+             * Size
+             * @default 20
+             */
+            size: number;
         };
         /** PostDetail */
         PostDetail: {
@@ -1466,6 +1625,16 @@ export interface components {
             /** Match */
             match: boolean;
         };
+        /** Selection */
+        Selection: {
+            /**
+             * Dimension
+             * @enum {string}
+             */
+            dimension: "month" | "year" | "party" | "profile" | "topic";
+            /** Key */
+            key: string;
+        };
         /** SemanticQuery */
         SemanticQuery: {
             /** Q */
@@ -1675,6 +1844,16 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** ValueAxis */
+        ValueAxis: {
+            /** Title */
+            title: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "int" | "percent";
         };
         /** Verification */
         Verification: {
@@ -2588,6 +2767,26 @@ export interface operations {
             };
         };
     };
+    full_runs_api_v1_lab_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FullRun"][];
+                };
+            };
+        };
+    };
     start_api_v1_lab_runs_post: {
         parameters: {
             query?: never;
@@ -2780,6 +2979,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_api_v1_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisSpec"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    posts_api_v1_query_posts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointPosts"];
+                };
             };
             /** @description Validation Error */
             422: {

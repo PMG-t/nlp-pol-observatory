@@ -1,14 +1,14 @@
 "use client";
 
 import { BarChart, HeatmapChart, LineChart } from "echarts/charts";
-import { DataZoomComponent, GridComponent, LegendComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
+import { DataZoomComponent, GridComponent, LegendComponent, LegendScrollComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { useEffect, useRef } from "react";
 
 import { usePreferences } from "@/app/providers";
 
-echarts.use([BarChart, LineChart, HeatmapChart, GridComponent, TooltipComponent, LegendComponent, VisualMapComponent, DataZoomComponent, CanvasRenderer]);
+echarts.use([BarChart, LineChart, HeatmapChart, GridComponent, TooltipComponent, LegendComponent, LegendScrollComponent, VisualMapComponent, DataZoomComponent, CanvasRenderer]);
 
 export type ChartColors = { fg: string; muted: string; line: string; surface: string; accent: string };
 export type ChartOption = echarts.EChartsCoreOption;

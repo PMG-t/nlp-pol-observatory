@@ -17,11 +17,21 @@ const categoryAxis = (c: ChartColors, data: string[]) => ({
 });
 
 export function timeline(months: string[], values: number[], zoom = true) {
+  return columns(months.map(fmt.month), values, (v) => `${fmt.int(v)} post`, fmt.int, zoom);
+}
+
+export function columns(
+  categories: string[],
+  values: (number | null)[],
+  tooltip: (v: number) => string,
+  axis: (v: number) => string,
+  zoom = false,
+) {
   return (c: ChartColors): ChartOption => ({
     grid: { left: 48, right: 12, top: 12, bottom: zoom ? 56 : 28 },
-    tooltip: { trigger: "axis", ...tooltipStyle(c), valueFormatter: (v: unknown) => `${fmt.int(v as number)} post` },
-    xAxis: categoryAxis(c, months.map(fmt.month)),
-    yAxis: valueAxis(c, (v) => fmt.int(v)),
+    tooltip: { trigger: "axis", ...tooltipStyle(c), valueFormatter: (v: unknown) => (v == null ? "n.d." : tooltip(v as number)) },
+    xAxis: categoryAxis(c, categories),
+    yAxis: valueAxis(c, axis),
     dataZoom: zoom ? [{ type: "slider", height: 18, bottom: 6, borderColor: c.line, textStyle: { color: c.muted } }] : undefined,
     series: [{ type: "bar", data: values, itemStyle: { color: c.accent }, barCategoryGap: "20%" }],
   });
@@ -61,18 +71,23 @@ export function pairedBars(categories: string[], series: { name: string; values:
   });
 }
 
-export function heatmap(rows: string[], columns: string[], cells: [number, number, number][]) {
+export function heatmap(
+  rows: string[],
+  columns: string[],
+  cells: [number, number, number][],
+  format: (v: number) => string = fmt.pct,
+) {
   const max = Math.max(0.01, ...cells.map(([, , v]) => v));
   return (c: ChartColors): ChartOption => ({
     grid: { left: 230, right: 8, top: 56, bottom: 44 },
     tooltip: {
       ...tooltipStyle(c),
-      formatter: (p: { value: [number, number, number] }) => `${rows[p.value[1]]}<br>${columns[p.value[0]]}: <b>${fmt.pct(p.value[2])}</b>`,
+      formatter: (p: { value: [number, number, number] }) => `${rows[p.value[1]]}<br>${columns[p.value[0]]}: <b>${format(p.value[2])}</b>`,
     },
     xAxis: { ...categoryAxis(c, columns), position: "top", axisLine: { show: false }, axisLabel: { color: c.fg, interval: 0, width: 90, overflow: "break" } },
     yAxis: { ...categoryAxis(c, rows), inverse: true, axisLine: { show: false }, axisLabel: { color: c.fg, width: 220, overflow: "truncate" } },
     visualMap: {
-      min: 0, max, orient: "horizontal", left: "center", bottom: 0, calculable: false, text: [fmt.pct(max), "0%"],
+      min: 0, max, orient: "horizontal", left: "center", bottom: 0, calculable: false, text: [format(max), format(0)],
       inRange: { color: [c.surface, c.accent] }, textStyle: { color: c.muted },
     },
     series: [
@@ -80,19 +95,23 @@ export function heatmap(rows: string[], columns: string[], cells: [number, numbe
         type: "heatmap",
         data: cells.map((value) => ({ value, label: { color: value[2] > max * 0.55 ? c.surface : c.fg } })),
         itemStyle: { borderColor: c.line, borderWidth: 1 },
-        label: { show: true, formatter: (p: { value: [number, number, number] }) => fmt.pct(p.value[2]) },
+        label: { show: true, formatter: (p: { value: [number, number, number] }) => format(p.value[2]) },
       },
     ],
   });
 }
 
-export function multiLine(months: string[], series: { name: string; color: string; values: (number | null)[] }[]) {
+export function multiLine(
+  categories: string[],
+  series: { name: string; color: string; values: (number | null)[] }[],
+  format: (v: number) => string,
+) {
   return (c: ChartColors): ChartOption => ({
     grid: { left: 52, right: 12, top: 56, bottom: 56 },
-    legend: { top: 0, textStyle: { color: c.fg } },
-    tooltip: { trigger: "axis", ...tooltipStyle(c), valueFormatter: (v: unknown) => fmt.pct(v as number) },
-    xAxis: categoryAxis(c, months.map(fmt.month)),
-    yAxis: valueAxis(c, (v) => fmt.pct(v)),
+    legend: { top: 0, type: "scroll", textStyle: { color: c.fg }, pageTextStyle: { color: c.muted } },
+    tooltip: { trigger: "axis", ...tooltipStyle(c), valueFormatter: (v: unknown) => (v == null ? "n.d." : format(v as number)) },
+    xAxis: categoryAxis(c, categories),
+    yAxis: valueAxis(c, format),
     dataZoom: [{ type: "slider", height: 18, bottom: 6, borderColor: c.line, textStyle: { color: c.muted } }],
     series: series.map((s, i) => ({
       type: "line", name: s.name, data: s.values, connectNulls: false, symbol: ["circle", "rect", "triangle", "diamond", "pin"][i % 5],

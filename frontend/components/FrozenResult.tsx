@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 
+import AnalysisChart from "@/components/AnalysisChart";
 import Chart from "@/components/Chart";
 import ChartFrame from "@/components/ChartFrame";
 import Reactions from "@/components/Reactions";
@@ -11,6 +12,10 @@ import { fmt } from "@/lib/format";
 
 /** Renders a stored result exactly as it was computed: no filtering or recalculation. */
 export default function FrozenResult({ kind, result }: { kind: string; result: Record<string, unknown> }) {
+  if (kind === "query") {
+    const data = result.data as Schemas["AnalysisResult"];
+    return <AnalysisChart spec={data.spec} frozen={data} />;
+  }
   return kind === "compare"
     ? <FrozenComparison data={result.data as Schemas["Comparison"]} />
     : <FrozenOverview data={result.data as Schemas["Overview"]} />;

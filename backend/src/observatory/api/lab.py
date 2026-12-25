@@ -43,6 +43,11 @@ def estimate(payload: schemas.LabRequest, lab: Lab, engine: PostsEngine) -> dict
     return lab.estimate(engine, payload.version_id, payload.kind, payload.filters, payload.sample_size)
 
 
+@router.get("/runs", response_model=list[schemas.FullRun])
+def full_runs(lab: Lab) -> list:
+    return lab.full_runs()
+
+
 @router.post("/runs", response_model=schemas.LabRun, status_code=201)
 def start(payload: schemas.LabRequest, lab: Lab, engine: PostsEngine) -> dict:
     return lab.start(engine, payload.version_id, payload.kind, payload.filters, payload.sample_size)

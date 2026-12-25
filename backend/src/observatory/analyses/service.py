@@ -3,6 +3,8 @@
 import hashlib
 import json
 
+from observatory.analytics import engine as analytics
+from observatory.analytics.spec import AnalysisSpec
 from observatory.corpus import queries
 from observatory.corpus.engine import CorpusEngine
 from observatory.corpus.filters import FilterSpec, compile_filter
@@ -21,7 +23,11 @@ def _canonical(value: dict) -> str:
                       default=lambda item: item.isoformat())
 
 
-def build_spec(kind: str, filters: FilterSpec, measure: str, terms: list[str]) -> dict:
+def build_spec(
+    kind: str, filters: FilterSpec, measure: str, terms: list[str], query: AnalysisSpec | None = None
+) -> dict:
+    if query is not None:
+        filters = query.filters
     spec = {
         "spec_version": SPEC_VERSION,
         "kind": kind,
@@ -29,6 +35,8 @@ def build_spec(kind: str, filters: FilterSpec, measure: str, terms: list[str]) -
         "dedup_policy": "canonical_post_v1",
         "filters": filters.model_dump(mode="json"),
     }
+    if query is not None:
+        spec["query"] = query.model_dump(mode="json")
     if kind == "compare":
         spec["measure"] = measure
         spec["terms"] = [term.strip() for term in terms if term.strip()] if measure == "terms" else []
@@ -45,14 +53,19 @@ def _membership(engine: CorpusEngine, filters: FilterSpec) -> dict:
     return {"count": count, "hash": digest, "completeness": "exact"}
 
 
-def compute(engine: CorpusEngine, spec: dict) -> dict:
+def compute(engine: CorpusEngine, spec: dict, labels: analytics.LabelSet | None = None) -> dict:
     """Run a stored specification on the loaded snapshot."""
     filters = FilterSpec(**spec["filters"])
-    if spec["kind"] == "compare":
+    members = None
+    if spec["kind"] == "query":
+        query = AnalysisSpec(**spec["query"])
+        data = analytics.compute(engine, query, labels)
+        members = analytics.membership(engine, query, labels)
+    elif spec["kind"] == "compare":
         data = queries.compare(engine, filters, spec["measure"], spec["terms"])
     else:
         data = queries.overview(engine, filters)
-    result = _canonical({"data": data, "membership": _membership(engine, filters)})
+    result = _canonical({"data": data, "membership": members or _membership(engine, filters)})
     return {"result": result, "result_hash": _sha256(result), "population": data["meta"]["population"]}
 
 
@@ -76,19 +89,22 @@ def _current_post(engine: CorpusEngine, post_id: str, filters: FilterSpec) -> di
     return post
 
 
-def cite(engine: CorpusEngine, spec: dict, post_id: str) -> dict | None:
+def cite(engine: CorpusEngine, spec: dict, post_id: str, labels: analytics.LabelSet | None = None) -> dict | None:
     post = _current_post(engine, post_id, FilterSpec(**spec["filters"]))
     if post is None:
         return None
+    if labels is not None:
+        # A share is computed only on classified posts.
+        post["in_population"] = post["in_population"] and post["post_id"] in labels.labels
     return {**post, "snapshot_core": engine.core.revision}
 
 
-def verify(engine: CorpusEngine, analysis: dict) -> dict:
+def verify(engine: CorpusEngine, analysis: dict, labels: analytics.LabelSet | None = None) -> dict:
     """Recompute the analysis and check every cited post against the current data."""
     filters = FilterSpec(**analysis["spec"]["filters"])
     same_snapshot = analysis["snapshot_core"] == engine.core.revision
     same_version = analysis["engine_version"] == ENGINE_VERSION
-    current = compute(engine, analysis["spec"])
+    current = compute(engine, analysis["spec"], labels)
     stored_intact = _sha256(analysis["result"]) == analysis["result_hash"]
 
     differences: list[str] = []
@@ -108,7 +124,8 @@ def verify(engine: CorpusEngine, analysis: dict) -> dict:
                 "evidence_id": item["id"],
                 "found": post is not None,
                 "text_unchanged": post is not None and post["content_hash"] == item["content_hash"],
-                "in_population": post is not None and post["in_population"],
+                "in_population": post is not None and post["in_population"]
+                and (labels is None or post["post_id"] in labels.labels),
             }
         )
     return {

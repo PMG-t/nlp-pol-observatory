@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from observatory.analyses.db import Database, DatabaseUnavailable
 from observatory.api.analyses import router as analyses_router
+from observatory.api.analytics import router as analytics_router
 from observatory.api.corpus import router as corpus_router
 from observatory.api.health import router as health_router
 from observatory.api.lab import router as lab_router
@@ -45,6 +46,7 @@ def create_app(
     app.include_router(analyses_router, prefix="/api/v1")
     app.include_router(semantic_router, prefix="/api/v1")
     app.include_router(lab_router, prefix="/api/v1")
+    app.include_router(analytics_router, prefix="/api/v1")
 
     def error(status_code: int, code: str, exc: Exception) -> JSONResponse:
         return JSONResponse({"code": code, "message": str(exc), "retryable": False}, status_code=status_code)

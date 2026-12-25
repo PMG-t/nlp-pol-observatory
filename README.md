@@ -15,11 +15,12 @@ nlp-pol-observatory/
     corpus/         sorgente HF, motore DuckDB, proiezioni, filtri, query, QC, dataset
     analyses/       registro PostgreSQL: analisi salvate, evidenze, verifica
     semantic/       embedding riprendibili, tetto di spesa, ricerca per somiglianza
+    analytics/      AnalysisSpec, calcolo e descrizione dei grafici (ChartSpec)
     lab/            criteri versionati, classificazione riprendibile, controlli manuali
   backend/migrations/  Alembic
   backend/tests/
   frontend/
-    app/            pagine Next.js (/, /explore, /compare, /lab, /analyses, /entities/[id], /methodology)
+    app/            pagine Next.js (/, /explore, /compare, /analyze, /lab, /analyses, /entities/[id], /methodology)
     components/     shell, ricerca, filtri, anteprima, grafici
     lib/            client API tipizzato (api-types.ts generato), formati, palette
   __scripts__/      avvio su Windows
@@ -84,9 +85,15 @@ In «Laboratorio» si scrive un criterio (definizione, casi da includere ed escl
 - Gira nel processo backend, una esecuzione alla volta. Si può fermare; dopo uno stop o la chiusura dell'app si riprende con «Riprendi». Le richieste dall'esito incerto contano nel tetto e sono ritentate solo se riprendi.
 - I controlli manuali sono salvati accanto all'esito del modello, senza sostituirlo. I risultati restano **esplorativi, non validati**.
 
+## Analizza: analisi e grafici
+
+«Analizza» misura numero di post, commenti dichiarati o la quota di un criterio del Laboratorio, raggruppando e suddividendo per mese, anno, partito, profilo o tema legacy. Barre, linee o mappa di calore; ogni barra, punto o cella apre i post che conta; l'analisi si può salvare e verificare.
+
+La richiesta è un `AnalysisSpec` ([spec.py](backend/src/observatory/analytics/spec.py)): il server calcola i numeri e descrive il grafico (`ChartSpec`), il browser disegna soltanto. È il contratto che userà anche l'analista AI. Le quote di un criterio valgono solo per le esecuzioni su un ambito intero, mai per i campioni.
+
 ## Analisi salvate ed evidenze
 
-«Salva analisi» (Panoramica, Esplora, Confronta) invia al server solo la specifica: filtri, misura e criteri. Il server calcola il risultato e registra in PostgreSQL specifica, snapshot, versione delle regole, risultato con impronta SHA-256 e insieme esatto dei post considerati. Da un'anteprima, «Cita come evidenza» aggiunge un post con ruolo (sostiene, contraddice, contesto) e copia del testo letta dal corpus.
+«Salva analisi» (Panoramica, Esplora, Confronta, Analizza) invia al server solo la specifica: filtri, misura e criteri. Il server calcola il risultato e registra in PostgreSQL specifica, snapshot, versione delle regole, risultato con impronta SHA-256 e insieme esatto dei post considerati. Da un'anteprima, «Cita come evidenza» aggiunge un post con ruolo (sostiene, contraddice, contesto) e copia del testo letta dal corpus.
 
 Il risultato salvato non si modifica. «Verifica» lo ricalcola e controlla ogni citazione (presenza, testo invariato, appartenenza al perimetro). Titolo, nota ed evidenze si possono modificare. Canvas e progetti, quando ci saranno, resteranno nel browser e faranno riferimento a queste analisi.
 

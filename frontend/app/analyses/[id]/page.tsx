@@ -18,7 +18,7 @@ import { useUrlState } from "@/lib/url-state";
 const SECTIONS: Record<string, string> = {
   membership: "insieme dei post", meta: "metadati", totals: "totali", timeline: "andamento nel tempo", parties: "partiti",
   topics: "temi", sentiment: "tono", top_profiles: "profili", reactions: "reazioni", columns: "criteri", groups: "partiti",
-  cells: "quote", baseline: "media complessiva",
+  cells: "valori", baseline: "media complessiva", chart: "struttura del grafico",
 };
 
 function Heading({ analysis }: { analysis: Schemas["AnalysisDetail"] }) {

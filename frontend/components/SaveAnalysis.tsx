@@ -10,15 +10,16 @@ import { send, type Schemas } from "@/lib/client";
 import type { Filters } from "@/lib/filters";
 
 type Props = {
-  kind: "overview" | "compare";
+  kind: "overview" | "compare" | "query";
   filters: Filters;
   measure?: "topics" | "terms";
   terms?: string[];
+  query?: Schemas["AnalysisSpec"];
   suggestedTitle: string;
 };
 
 /** Saves the current specification; the server recomputes and stores the result. */
-export default function SaveAnalysis({ kind, filters, measure = "topics", terms = [], suggestedTitle }: Props) {
+export default function SaveAnalysis({ kind, filters, measure = "topics", terms = [], query, suggestedTitle }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
@@ -26,7 +27,7 @@ export default function SaveAnalysis({ kind, filters, measure = "topics", terms 
   const save = useMutation({
     mutationFn: () =>
       send<Schemas["AnalysisDetail"]>("POST", "/analyses", {
-        title, note, kind, measure, terms: measure === "terms" ? terms : [], filters: apiFilters(filters),
+        title, note, kind, measure, terms: measure === "terms" ? terms : [], filters: apiFilters(filters), query,
       }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["analyses"] }),
   });

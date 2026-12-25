@@ -11,7 +11,7 @@ type Props = {
   context?: ReactNode;
   method: string;
   meta?: Schemas["Meta"];
-  table: { columns: string[]; rows: (string | number)[][] };
+  table: { columns: string[]; rows: ReactNode[][] };
   controls?: ReactNode;
   warning?: string;
   children: ReactNode;

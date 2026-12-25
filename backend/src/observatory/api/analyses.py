@@ -30,6 +30,12 @@ def complete_engine(engine: Engine) -> CorpusEngine:
 FullEngine = Annotated[CorpusEngine, Depends(complete_engine)]
 
 
+def _labels(request: Request, spec: dict):
+    """Lab labels behind a saved share, if the analysis measures one."""
+    run_id = spec.get("query", {}).get("run_id")
+    return request.app.state.lab.label_set(run_id) if run_id else None
+
+
 def _load(connection, analysis_id: str) -> dict:
     analysis = store.get_analysis(connection, analysis_id)
     if analysis is None:
@@ -48,9 +54,9 @@ def list_analyses(database: Db) -> list[dict]:
 
 
 @router.post("", status_code=201, response_model=schemas.AnalysisDetail)
-def create_analysis(payload: schemas.AnalysisCreate, database: Db, engine: FullEngine) -> dict:
-    spec = service.build_spec(payload.kind, payload.filters, payload.measure, payload.terms)
-    computed = service.compute(engine, spec)
+def create_analysis(payload: schemas.AnalysisCreate, request: Request, database: Db, engine: FullEngine) -> dict:
+    spec = service.build_spec(payload.kind, payload.filters, payload.measure, payload.terms, payload.query)
+    computed = service.compute(engine, spec, _labels(request, spec))
     with database.transaction() as connection:
         analysis_id = store.create_analysis(
             connection,
@@ -92,10 +98,15 @@ def delete_analysis(analysis_id: str, database: Db) -> Response:
 
 
 @router.post("/{analysis_id}/evidence", status_code=201, response_model=schemas.AnalysisDetail)
-def add_evidence(analysis_id: str, payload: schemas.EvidenceCreate, database: Db, engine: FullEngine) -> dict:
+def add_evidence(
+    analysis_id: str, payload: schemas.EvidenceCreate, request: Request, database: Db, engine: FullEngine
+) -> dict:
+    with database.transaction() as connection:
+        spec = _load(connection, analysis_id)["spec"]
+    labels = _labels(request, spec)
     with database.transaction() as connection:
         analysis = _load(connection, analysis_id)
-        post = service.cite(engine, analysis["spec"], payload.post_id)
+        post = service.cite(engine, analysis["spec"], payload.post_id, labels)
         if post is None:
             raise HTTPException(404, "Post non presente nello snapshot")
         try:
@@ -116,7 +127,7 @@ def delete_evidence(analysis_id: str, evidence_id: str, database: Db) -> dict:
 
 
 @router.post("/{analysis_id}/verify", response_model=schemas.Verification)
-def verify_analysis(analysis_id: str, database: Db, engine: FullEngine) -> dict:
+def verify_analysis(analysis_id: str, request: Request, database: Db, engine: FullEngine) -> dict:
     with database.transaction() as connection:
         analysis = _load(connection, analysis_id)
-    return service.verify(engine, analysis)
+    return service.verify(engine, analysis, _labels(request, analysis["spec"]))

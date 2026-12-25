@@ -52,6 +52,9 @@ def _meta(engine: CorpusEngine, cursor, spec: FilterSpec, population: int) -> di
     }
 
 
+selection_meta = _meta
+
+
 def _month_range(first: date, last: date) -> list[date]:
     months, year, month = [], first.year, first.month
     while (year, month) <= (last.year, last.month):

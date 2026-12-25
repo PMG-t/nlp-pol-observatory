@@ -8,6 +8,7 @@ import { fmt } from "./format";
 import { SENTIMENT } from "./palette";
 
 export const ROLE = { supports: "Sostiene", contests: "Contraddice", context: "Contesto" } as const;
+const DIMENSION_NAMES: Record<string, string> = { month: "mese", year: "anno", party: "partito", profile: "profilo", topic: "tema" };
 
 export function useAnalyses(enabled = true) {
   return useQuery({
@@ -46,6 +47,12 @@ export function apiFilters(filters: Filters) {
 export function describeSpec(spec: Schemas["AnalysisSummary"]["spec"]): string[] {
   const f = specFilters(spec);
   const parts: string[] = [];
+  if (spec.kind === "query") {
+    const query = spec.query as Schemas["AnalysisSpec"];
+    const measure = { posts: "Numero di post", comments: "Commenti dichiarati", label_share: "Quota di un criterio del Laboratorio" };
+    const groups = [query.group_by, query.split_by].filter(Boolean).map((d) => DIMENSION_NAMES[d as string]);
+    parts.push(`${measure[query.metric ?? "posts"]} per ${groups.join(" e ")}`);
+  }
   if (spec.kind === "compare") {
     parts.push(spec.measure === "terms" ? `Confronto sui criteri: ${(spec.terms as string[]).join(", ")}` : "Confronto sui temi (legacy)");
   }
@@ -62,6 +69,14 @@ export function describeSpec(spec: Schemas["AnalysisSummary"]["spec"]): string[]
 export function reopenHref(spec: Schemas["AnalysisSummary"]["spec"]): string {
   const filters = specFilters(spec);
   const params = filterParams(filters);
+  if (spec.kind === "query") {
+    const query = spec.query as Schemas["AnalysisSpec"];
+    params.set("group", query.group_by);
+    if (query.split_by) params.set("split", query.split_by);
+    if (query.run_id) params.set("run", query.run_id);
+    else if (query.metric === "comments") params.set("metric", query.metric);
+    return `/analyze?${params}`;
+  }
   if (spec.kind !== "compare") return `/explore?${params}`;
   if (spec.measure === "terms") {
     params.set("measure", "terms");

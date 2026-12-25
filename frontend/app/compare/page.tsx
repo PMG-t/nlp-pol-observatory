@@ -64,7 +64,7 @@ function Compare() {
       })),
     };
   }, [shown, series, theme]);
-  const trendOption = useMemo(() => (trend ? multiLine(trend.months, trend.series) : null), [trend]);
+  const trendOption = useMemo(() => (trend ? multiLine(trend.months.map(fmt.month), trend.series, fmt.pct) : null), [trend]);
 
   const drill = (column: number, group: number) => {
     if (!shown) return;

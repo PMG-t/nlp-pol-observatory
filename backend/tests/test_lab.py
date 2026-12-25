@@ -77,7 +77,6 @@ def test_full_run_counts_every_post_and_reuses_annotations(make_lab):
     assert first["counts"]["si"] == 2 and first["cost_usd"] > 0
     # Two posts share the caption "Clima": the text is sent once.
     assert len(classifier.texts) == 3
-    assert {row["key"] for row in first["by_party"]} <= {"Partito A", "Partito B"}
 
     sent = len(classifier.texts)
     again = _start(client, lab, version, kind="full")
@@ -90,7 +89,10 @@ def test_sample_run_estimates_from_random_posts_and_keeps_manual_checks_apart(ma
     run = _start(client, lab, _create(client), sample_size=10)
     # Half at random, half suggested by meaning; only the random half feeds the estimate.
     assert run["strata"]["random"]["posts"] == 2 and run["strata"]["candidate"]["posts"] == 2
-    assert run["estimate"]["annotated"] == 2 and run["by_party"] == []
+    assert run["estimate"]["annotated"] == 2
+    # A sample mixes random and suggested posts: it cannot be charted by group.
+    refused = client.post("/api/v1/query", json={"metric": "label_share", "group_by": "party", "run_id": run["id"]})
+    assert refused.status_code == 422
 
     item = client.get(f"/api/v1/lab/runs/{run['id']}/items").json()["items"][0]
     checked = client.put(

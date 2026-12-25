@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 import sqlalchemy as sa
 
 from observatory.analyses.db import Database
+from observatory.analytics.engine import LabelSet
 from observatory.config import Settings
 from observatory.corpus import queries
 from observatory.corpus.engine import CorpusEngine
@@ -385,6 +386,40 @@ class LabService:
             "counts": _tally(rows),
         }
 
+    def label_set(self, run_id: str) -> LabelSet:
+        """Labels usable for group shares: only runs that covered their whole scope."""
+        run = self._run_row(run_id)
+        if run["kind"] != "full":
+            raise ValueError(
+                "Le quote per gruppo richiedono un'esecuzione sull'intero ambito: il campione è scelto apposta "
+                "e non è rappresentativo."
+            )
+        version = self._version(run["version_id"])
+        rows = self._rows(run_id)
+        return LabelSet(
+            name=version["name"],
+            version=version["number"],
+            scope=FilterSpec.model_validate_json(run["scope"]),
+            snapshot=run["snapshot_core"],
+            posts=len(rows),
+            labels={row["post_id"]: row["label"] for row in rows if row["label"]},
+        )
+
+    def full_runs(self) -> list[dict]:
+        """Runs whose labels can be charted."""
+        runs = store.rows(
+            self.database,
+            sa.select(store.runs).where(store.runs.c.kind == "full").order_by(store.runs.c.created_at.desc()),
+        )
+        result = []
+        for run in runs:
+            version = self._version(run["version_id"])
+            result.append(
+                {**self._summary(run, version["number"]), "name": version["name"],
+                 "definition_id": version["definition_id"]}
+            )
+        return result
+
     def run(self, engine: CorpusEngine, run_id: str) -> dict:
         run = self._run_row(run_id)
         version = self._version(run["version_id"])
@@ -398,9 +433,6 @@ class LabService:
                 "positive": random_rows["si"], "annotated": random_rows["annotated"],
                 "share": random_rows["si"] / random_rows["annotated"], "low": low, "high": high,
             }
-        by_party, by_year = [], []
-        if run["kind"] == "full" and summary["counts"]["annotated"]:
-            by_party, by_year = self._breakdown(engine, rows)
         # One manual check per text, however many posts share it.
         checked = list({row["input_hash"]: row for row in rows if row["review"] and row["label"]}.values())
         yes = [row for row in checked if row["label"] == "si"]
@@ -416,8 +448,6 @@ class LabService:
                 for name in ("random", "candidate", "all") if any(row["stratum"] == name for row in rows)
             },
             "estimate": estimate,
-            "by_party": by_party,
-            "by_year": by_year,
             "unverified_quotes": sum(1 for row in rows if row["label"] and not row["quote_ok"]),
             "review": {
                 "checked": len(checked),
@@ -428,25 +458,6 @@ class LabService:
                 "negative_missed": sum(row["review"] == "si" for row in no),
             },
         }
-
-    def _breakdown(self, engine: CorpusEngine, rows: list[dict]) -> tuple[list[dict], list[dict]]:
-        ids = [row["post_id"] for row in rows]
-        found = engine.cursor().execute(
-            "SELECT id, party, year(published_at) FROM posts WHERE id IN (SELECT unnest(?::VARCHAR[]))", [ids]
-        ).fetchall()
-        meta = {post_id: (party, year) for post_id, party, year in found}
-
-        def group(position: int) -> list[dict]:
-            groups: dict[str, list[dict]] = {}
-            for row in rows:
-                value = meta.get(row["post_id"], (None, None))[position]
-                groups.setdefault(str(value) if value is not None else "Non indicato", []).append(row)
-            return [{"key": key, **_tally(members)} for key, members in groups.items()]
-
-        return (
-            sorted(group(0), key=lambda g: -g["annotated"]),
-            sorted(group(1), key=lambda g: g["key"]),
-        )
 
     def run_items(
         self, engine: CorpusEngine, run_id: str, label: str | None, stratum: str | None, page: int, size: int
