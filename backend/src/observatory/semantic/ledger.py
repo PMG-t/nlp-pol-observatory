@@ -24,10 +24,21 @@ class BudgetExceeded(RuntimeError):
 
 
 class Ledger:
-    def __init__(self, database: Database, budget_usd: float, price_per_million: float):
+    """Each budget covers only its own purposes."""
+
+    def __init__(
+        self,
+        database: Database,
+        budget_usd: float,
+        price_per_million: float = 0.0,
+        purposes: tuple[str, ...] = ("corpus", "query"),
+        setting: str = "OBS_EMBEDDING_BUDGET_USD",
+    ):
         self.database = database
         self.budget_usd = budget_usd
         self.price_per_million = price_per_million
+        self.purposes = purposes
+        self.setting = setting
 
     def cost(self, tokens: int) -> float:
         return tokens * self.price_per_million / 1_000_000
@@ -35,16 +46,18 @@ class Ledger:
     def spent(self) -> float:
         """Includes pending and uncertain requests: they may have been billed."""
         with self.database.transaction() as connection:
-            query = sa.select(sa.func.coalesce(sa.func.sum(usage.c.cost_usd), 0)).where(usage.c.status != "failed")
+            query = sa.select(sa.func.coalesce(sa.func.sum(usage.c.cost_usd), 0)).where(
+                usage.c.status != "failed", usage.c.purpose.in_(self.purposes)
+            )
             return float(connection.execute(query).scalar_one())
 
-    def reserve(self, purpose: str, space_id: str, estimated_tokens: int) -> str:
-        estimate = self.cost(estimated_tokens)
+    def reserve(self, purpose: str, space_id: str, estimated_tokens: int, cost: float | None = None) -> str:
+        estimate = self.cost(estimated_tokens) if cost is None else cost
         spent = self.spent()
         if spent + estimate > self.budget_usd:
             raise BudgetExceeded(
                 f"Tetto di spesa raggiunto: spesi {spent:.4f} $ di {self.budget_usd:.2f} $ "
-                "(OBS_EMBEDDING_BUDGET_USD in .env)."
+                f"({self.setting} in .env)."
             )
         entry = str(uuid.uuid4())
         with self.database.transaction() as connection:
@@ -56,11 +69,11 @@ class Ledger:
             )
         return entry
 
-    def settle(self, entry: str, status: str, tokens: int | None = None) -> None:
+    def settle(self, entry: str, status: str, tokens: int | None = None, cost: float | None = None) -> None:
         values: dict = {"status": status}
         if status == "failed":
             values.update(tokens=0, cost_usd=0.0)
         elif tokens is not None:
-            values.update(tokens=tokens, cost_usd=self.cost(tokens))
+            values.update(tokens=tokens, cost_usd=self.cost(tokens) if cost is None else cost)
         with self.database.transaction() as connection:
             connection.execute(usage.update().where(usage.c.id == entry).values(values))

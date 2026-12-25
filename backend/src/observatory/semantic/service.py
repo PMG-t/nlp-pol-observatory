@@ -128,6 +128,12 @@ class SemanticService:
             raise SemanticUnavailable("Nessun embedding calcolato: esegui __scripts__\\embed.cmd.")
         return self._ranked(engine, spec, self._query_vector(text.strip()), limit)
 
+    def rank(self, text: str, restrict: list[str], limit: int) -> list[str]:
+        """Post ids closest in meaning to the text; empty when nothing has been embedded."""
+        if not restrict or not self.index.count():
+            return []
+        return [post_id for post_id, _ in self.index.nearest(self._query_vector(text), limit, restrict)]
+
     def similar(self, engine: CorpusEngine, post_id: str, limit: int) -> dict:
         vector = self.index.vector_of(post_id)
         if vector is None:

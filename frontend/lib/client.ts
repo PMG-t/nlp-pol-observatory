@@ -39,5 +39,5 @@ export async function api<T>(
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-export const send = <T,>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown) =>
+export const send = <T,>(method: "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown) =>
   api<T>(path, undefined, undefined, method, body);

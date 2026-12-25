@@ -1,6 +1,7 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { usePreferences } from "@/app/providers";
 import type { Schemas } from "@/lib/client";
@@ -26,9 +27,10 @@ type Props = {
   selected?: string | null;
   onSelect: (id: string) => void;
   note?: (id: string) => string;
+  footer?: (id: string) => ReactNode;
 };
 
-export default function PostList({ items, selected, onSelect, note }: Props) {
+export default function PostList({ items, selected, onSelect, note, footer }: Props) {
   return (
     <ul className="stack">
       {items.map((post) => (
@@ -54,6 +56,7 @@ export default function PostList({ items, selected, onSelect, note }: Props) {
               {post.snippet.length ? <Highlighted segments={post.snippet} /> : <em className="text-muted">Nessun testo</em>}
             </span>
           </button>
+          {footer?.(post.id)}
         </li>
       ))}
     </ul>

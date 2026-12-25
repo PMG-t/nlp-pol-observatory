@@ -381,6 +381,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lab/definitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Definitions */
+        get: operations["definitions_api_v1_lab_definitions_get"];
+        put?: never;
+        /** Create Definition */
+        post: operations["create_definition_api_v1_lab_definitions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/definitions/{definition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Definition */
+        get: operations["definition_api_v1_lab_definitions__definition_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/definitions/{definition_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Version */
+        post: operations["add_version_api_v1_lab_definitions__definition_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Estimate */
+        post: operations["estimate_api_v1_lab_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_v1_lab_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run */
+        get: operations["run_api_v1_lab_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/runs/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop */
+        post: operations["stop_api_v1_lab_runs__run_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/runs/{run_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume */
+        post: operations["resume_api_v1_lab_runs__run_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/runs/{run_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Items */
+        get: operations["items_api_v1_lab_runs__run_id__items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/runs/{run_id}/reviews/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Review */
+        put: operations["review_api_v1_lab_runs__run_id__reviews__post_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -561,6 +732,14 @@ export interface components {
             /** Timeline */
             timeline: components["schemas"]["CompareMonth"][];
         };
+        /** Confirmation */
+        Confirmation: {
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
+        };
         /** CorpusStatus */
         CorpusStatus: {
             /** State */
@@ -571,10 +750,64 @@ export interface components {
             stages: components["schemas"]["Stage"][];
             snapshot: components["schemas"]["Snapshot"];
         };
+        /** Criterion */
+        Criterion: {
+            /** Name */
+            name: string;
+            /** Criterion */
+            criterion: string;
+            /**
+             * Include
+             * @default
+             */
+            include: string;
+            /**
+             * Exclude
+             * @default
+             */
+            exclude: string;
+        };
+        /** CriterionVersion */
+        CriterionVersion: {
+            /** Name */
+            name: string;
+            /** Criterion */
+            criterion: string;
+            /**
+             * Include
+             * @default
+             */
+            include: string;
+            /**
+             * Exclude
+             * @default
+             */
+            exclude: string;
+            /** Id */
+            id: string;
+            /** Definition Id */
+            definition_id: string;
+            /** Number */
+            number: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** DatasetDescription */
         DatasetDescription: {
             /** Repositories */
             repositories: components["schemas"]["RepositoryDescription"][];
+        };
+        /** Definition */
+        Definition: {
+            /** Id */
+            id: string;
+            /** Versions */
+            versions: components["schemas"]["CriterionVersion"][];
+            /** Runs */
+            runs: components["schemas"]["RunSummary"][];
         };
         /** EmbeddingRun */
         EmbeddingRun: {
@@ -699,6 +932,21 @@ export interface components {
             /** Treatment */
             treatment: string;
         };
+        /** GroupTally */
+        GroupTally: {
+            /** Posts */
+            posts: number;
+            /** Annotated */
+            annotated: number;
+            /** Si */
+            si: number;
+            /** No */
+            no: number;
+            /** Incerto */
+            incerto: number;
+            /** Key */
+            key: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -739,6 +987,118 @@ export interface components {
             keyphrase: string;
             /** Score */
             score: number;
+        };
+        /** LabEstimate */
+        LabEstimate: {
+            /** Eligible */
+            eligible: number;
+            /** Posts */
+            posts: number;
+            /** To Classify */
+            to_classify: number;
+            /** Estimated Cost Usd */
+            estimated_cost_usd: number;
+            /** Spent Usd */
+            spent_usd: number;
+            /** Budget Usd */
+            budget_usd: number;
+            /** Model */
+            model: string;
+            /** Key Configured */
+            key_configured: boolean;
+        };
+        /** LabItem */
+        LabItem: {
+            post: components["schemas"]["PostItem"];
+            /** Stratum */
+            stratum: string;
+            /**
+             * Label
+             * @enum {string}
+             */
+            label: "si" | "no" | "incerto";
+            /** Quote */
+            quote: string;
+            /** Quote Ok */
+            quote_ok: boolean;
+            /** Reason */
+            reason: string;
+            /** Review */
+            review: ("si" | "no" | "incerto") | null;
+        };
+        /** LabItems */
+        LabItems: {
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+            /** Items */
+            items: components["schemas"]["LabItem"][];
+        };
+        /** LabRequest */
+        LabRequest: {
+            /** Version Id */
+            version_id: string;
+            /**
+             * Kind
+             * @default sample
+             * @enum {string}
+             */
+            kind: "sample" | "full";
+            filters?: components["schemas"]["FilterSpec"];
+            /**
+             * Sample Size
+             * @default 200
+             */
+            sample_size: number;
+        };
+        /** LabRun */
+        LabRun: {
+            /** Id */
+            id: string;
+            /** Version Id */
+            version_id: string;
+            /** Version Number */
+            version_number: number;
+            /** Kind */
+            kind: string;
+            /** Scope */
+            scope: {
+                [key: string]: unknown;
+            };
+            /** Status */
+            status: string;
+            /** Error */
+            error: string | null;
+            /** Cost Usd */
+            cost_usd: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            counts: components["schemas"]["Tally"];
+            /** Definition Id */
+            definition_id: string;
+            criterion: components["schemas"]["Criterion"];
+            /** Model */
+            model: string;
+            /** Snapshot */
+            snapshot: string;
+            /** Strata */
+            strata: {
+                [key: string]: components["schemas"]["Tally"];
+            };
+            estimate: components["schemas"]["ShareEstimate"] | null;
+            /** By Party */
+            by_party: components["schemas"]["GroupTally"][];
+            /** By Year */
+            by_year: components["schemas"]["GroupTally"][];
+            /** Unverified Quotes */
+            unverified_quotes: number;
+            review: components["schemas"]["ReviewSummary"];
         };
         /** LabelCount */
         LabelCount: {
@@ -1041,6 +1401,53 @@ export interface components {
             /** Tables */
             tables: components["schemas"]["Table"][];
         };
+        /** ReviewSummary */
+        ReviewSummary: {
+            /** Checked */
+            checked: number;
+            /** Agreed */
+            agreed: number;
+            /** Positive Checked */
+            positive_checked: number;
+            /** Positive Confirmed */
+            positive_confirmed: number;
+            /** Negative Checked */
+            negative_checked: number;
+            /** Negative Missed */
+            negative_missed: number;
+        };
+        /** ReviewUpdate */
+        ReviewUpdate: {
+            /** Label */
+            label: ("si" | "no" | "incerto") | null;
+        };
+        /** RunSummary */
+        RunSummary: {
+            /** Id */
+            id: string;
+            /** Version Id */
+            version_id: string;
+            /** Version Number */
+            version_number: number;
+            /** Kind */
+            kind: string;
+            /** Scope */
+            scope: {
+                [key: string]: unknown;
+            };
+            /** Status */
+            status: string;
+            /** Error */
+            error: string | null;
+            /** Cost Usd */
+            cost_usd: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            counts: components["schemas"]["Tally"];
+        };
         /** Sample */
         Sample: {
             /** Table */
@@ -1117,6 +1524,19 @@ export interface components {
             /** Negative */
             negative: number;
         };
+        /** ShareEstimate */
+        ShareEstimate: {
+            /** Positive */
+            positive: number;
+            /** Annotated */
+            annotated: number;
+            /** Share */
+            share: number;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+        };
         /** Snapshot */
         Snapshot: {
             core: components["schemas"]["Repository"];
@@ -1173,6 +1593,19 @@ export interface components {
             access: string;
             /** Sample Available */
             sample_available: boolean;
+        };
+        /** Tally */
+        Tally: {
+            /** Posts */
+            posts: number;
+            /** Annotated */
+            annotated: number;
+            /** Si */
+            si: number;
+            /** No */
+            no: number;
+            /** Incerto */
+            incerto: number;
         };
         /** TimelinePoint */
         TimelinePoint: {
@@ -1991,6 +2424,362 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SemanticResults"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definitions_api_v1_lab_definitions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriterionVersion"][];
+                };
+            };
+        };
+    };
+    create_definition_api_v1_lab_definitions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Criterion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Definition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definition_api_v1_lab_definitions__definition_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                definition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Definition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_version_api_v1_lab_definitions__definition_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                definition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Criterion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Definition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_api_v1_lab_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabEstimate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_v1_lab_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_api_v1_lab_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_api_v1_lab_runs__run_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_api_v1_lab_runs__run_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    items_api_v1_lab_runs__run_id__items_get: {
+        parameters: {
+            query?: {
+                label?: ("si" | "no" | "incerto") | null;
+                stratum?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabItems"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_api_v1_lab_runs__run_id__reviews__post_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

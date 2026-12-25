@@ -1,6 +1,6 @@
 # Osservatorio NLP-POL
 
-Osservatorio locale sulla comunicazione politica italiana. Interroga il corpus NLP-POL direttamente da Hugging Face e offre: Panoramica statistica, Esplora (post, profili, Dataset Explorer), **ricerca per parole e per significato**, Confronta (temi legacy o criteri lessicali per partito), schede profilo, anteprime dei record, ricerca universale (Ctrl K), analisi salvate con evidenze citate e verificabili e Metodologia con controllo qualità. Non include ancora classificazione semantica, chat AI, Workspace o pubblicazione.
+Osservatorio locale sulla comunicazione politica italiana. Interroga il corpus NLP-POL direttamente da Hugging Face e offre: Panoramica statistica, Esplora (post, profili, Dataset Explorer), **ricerca per parole e per significato**, Confronta (temi legacy o criteri lessicali per partito), schede profilo, anteprime dei record, ricerca universale (Ctrl K), analisi salvate con evidenze citate e verificabili, un **Laboratorio** per classificare i post secondo criteri propri e Metodologia con controllo qualità. Non include ancora chat AI, Workspace o pubblicazione.
 
 ## Specifiche e Copilot
 
@@ -15,10 +15,11 @@ nlp-pol-observatory/
     corpus/         sorgente HF, motore DuckDB, proiezioni, filtri, query, QC, dataset
     analyses/       registro PostgreSQL: analisi salvate, evidenze, verifica
     semantic/       embedding riprendibili, tetto di spesa, ricerca per somiglianza
+    lab/            criteri versionati, classificazione riprendibile, controlli manuali
   backend/migrations/  Alembic
   backend/tests/
   frontend/
-    app/            pagine Next.js (/, /explore, /compare, /analyses, /entities/[id], /methodology)
+    app/            pagine Next.js (/, /explore, /compare, /lab, /analyses, /entities/[id], /methodology)
     components/     shell, ricerca, filtri, anteprima, grafici
     lib/            client API tipizzato (api-types.ts generato), formati, palette
   __scripts__/      avvio su Windows
@@ -30,7 +31,7 @@ Creare moduli di dominio, pipeline, migrazioni e adapter quando servono; evitare
 
 ## Prerequisiti
 
-Python 3.11 o 3.12, Node.js 22 o 24 LTS, npm, accesso di rete a Hugging Face e Docker Desktop per PostgreSQL con pgvector ([compose.yaml](compose.yaml)). Senza database l'esplorazione per parole funziona; analisi salvate e ricerca per significato no. La chiave OpenAI serve solo per la ricerca per significato.
+Python 3.11 o 3.12, Node.js 22 o 24 LTS, npm, accesso di rete a Hugging Face e Docker Desktop per PostgreSQL con pgvector ([compose.yaml](compose.yaml)). Senza database l'esplorazione per parole funziona; analisi salvate e ricerca per significato no. La chiave OpenAI serve solo per la ricerca per significato e il laboratorio.
 
 Alla prima installazione copia `.env.example` in `.env` e imposta una password locale in `POSTGRES_PASSWORD`. PostgreSQL è esposto solo su `127.0.0.1:5433`, per non entrare in conflitto con un'installazione sulla 5432.
 
@@ -72,6 +73,16 @@ Gli embedding (OpenAI `text-embedding-3-small`, 1536 dimensioni) si calcolano co
 - la ricerca è esatta (nessun indice approssimato).
 
 Gli embedding MiniLM della sorgente restano remoti; lo schema permette di aggiungerli come secondo spazio.
+
+## Laboratorio semantico
+
+In «Laboratorio» si scrive un criterio (definizione, casi da includere ed escludere), lo si prova su un campione e, se convince, lo si estende a tutti i post di un ambito (partiti, periodo). Il modello (`gpt-6-luna`) riceve solo criterio e caption e risponde sì, no o incerto, con citazione verificata contro il testo.
+
+- Richiede `OPENAI_API_KEY` e `OBS_ANNOTATION_BUDGET_USD` maggiore di zero: tetto cumulativo, separato da quello degli embedding. La stima è mostrata prima di ogni avvio; come ordine di grandezza, 200 post costano circa 0,01 $ e l'intero corpus circa 3–4 $.
+- Metà del campione è casuale (stima della quota con intervallo al 95%), metà è scelta per affinità di significato (controllo dei casi rari). Le quote per partito e anno compaiono solo per gli ambiti classificati per intero.
+- Le versioni del criterio sono immutabili. Lo stesso testo con lo stesso criterio, modello e prompt non viene ripagato.
+- Gira nel processo backend, una esecuzione alla volta. Si può fermare; dopo uno stop o la chiusura dell'app si riprende con «Riprendi». Le richieste dall'esito incerto contano nel tetto e sono ritentate solo se riprendi.
+- I controlli manuali sono salvati accanto all'esito del modello, senza sostituirlo. I risultati restano **esplorativi, non validati**.
 
 ## Analisi salvate ed evidenze
 

@@ -37,6 +37,15 @@ class Settings(BaseSettings):
     # Official list price checked on 2026-12-25; update together with the model.
     obs_embedding_price_per_million: float = 0.02
 
+    # Classification in the semantic lab has its own cumulative cap. 0 (default) disables it.
+    obs_annotation_budget_usd: float = 0.0
+    obs_annotation_model: str = "gpt-6-luna"
+    # Official list prices per million tokens checked on 2026-12-25.
+    obs_annotation_price_input: float = 0.10
+    obs_annotation_price_cached_input: float = 0.01
+    obs_annotation_price_cache_write: float = 0.125
+    obs_annotation_price_output: float = 0.50
+
     # Local registry of saved analyses (Docker Compose service). OBS_DATABASE_URL overrides.
     obs_database_url: SecretStr | None = None
     postgres_db: str = "observatory"

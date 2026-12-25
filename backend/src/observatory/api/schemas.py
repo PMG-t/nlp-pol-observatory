@@ -479,3 +479,125 @@ class SemanticResults(BaseModel):
     embedded_in_corpus: int
     method: str
     items: list[RankedPost]
+
+
+Label = Literal["si", "no", "incerto"]
+Rule = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1500)]
+
+
+class Criterion(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+    criterion: Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=1500)]
+    include: Rule = ""
+    exclude: Rule = ""
+
+
+class CriterionVersion(Criterion):
+    id: str
+    definition_id: str
+    number: int
+    created_at: datetime
+
+
+class LabRequest(BaseModel):
+    version_id: str
+    kind: Literal["sample", "full"] = "sample"
+    filters: FilterSpec = Field(default_factory=FilterSpec)
+    sample_size: int = Field(default=200, ge=10, le=1000)
+
+
+class LabEstimate(BaseModel):
+    eligible: int
+    posts: int
+    to_classify: int
+    estimated_cost_usd: float
+    spent_usd: float
+    budget_usd: float
+    model: str
+    key_configured: bool
+
+
+class Tally(BaseModel):
+    posts: int
+    annotated: int
+    si: int
+    no: int
+    incerto: int
+
+
+class GroupTally(Tally):
+    key: str
+
+
+class RunSummary(BaseModel):
+    id: str
+    version_id: str
+    version_number: int
+    kind: str
+    scope: dict[str, Any]
+    status: str
+    error: str | None
+    cost_usd: float
+    created_at: datetime
+    counts: Tally
+
+
+class Definition(BaseModel):
+    id: str
+    versions: list[CriterionVersion]
+    runs: list[RunSummary]
+
+
+class ShareEstimate(BaseModel):
+    positive: int
+    annotated: int
+    share: float
+    low: float
+    high: float
+
+
+class ReviewSummary(BaseModel):
+    checked: int
+    agreed: int
+    positive_checked: int
+    positive_confirmed: int
+    negative_checked: int
+    negative_missed: int
+
+
+class LabRun(RunSummary):
+    definition_id: str
+    criterion: Criterion
+    model: str
+    snapshot: str
+    strata: dict[str, Tally]
+    estimate: ShareEstimate | None
+    by_party: list[GroupTally]
+    by_year: list[GroupTally]
+    unverified_quotes: int
+    review: ReviewSummary
+
+
+class LabItem(BaseModel):
+    post: PostItem
+    stratum: str
+    label: Label
+    quote: str
+    quote_ok: bool
+    reason: str
+    review: Label | None
+
+
+class LabItems(BaseModel):
+    total: int
+    page: int
+    size: int
+    items: list[LabItem]
+
+
+class Confirmation(BaseModel):
+    confirm: Literal[True]
+
+
+class ReviewUpdate(BaseModel):
+    label: Label | None

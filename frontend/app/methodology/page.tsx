@@ -41,6 +41,7 @@ export default function Methodology() {
           <li><strong>Partito</strong>: affiliazione registrata nello snapshot, non necessariamente alla data del post.</li>
           <li><strong>Ricerca per parole</strong>: criterio deterministico, senza maiuscole e accenti. Misura le parole usate, non posizioni o intenzioni. Varianti tipografiche Unicode (es. corsivi decorativi) non sono normalizzate.</li>
           <li><strong>Ricerca per significato</strong>: somiglianza coseno esatta tra gli embedding OpenAI (text-embedding-3-small, 1.536 dimensioni) del testo cercato e delle caption. Produce una classifica, non una quota: non va usata per contare quanti post parlano di un tema.</li>
+          <li><strong>Laboratorio</strong>: un modello OpenAI etichetta il solo testo del post secondo un criterio scritto dall&apos;utente (sì, no, incerto). Ogni modifica crea una versione. Le quote dei campioni usano soltanto la parte estratta a caso; quelle per partito e anno richiedono la classificazione dell&apos;intero ambito. Risultati esplorativi: il controllo manuale di alcuni post non equivale a una validazione.</li>
           <li><strong>Temi, tono, discorso d&apos;odio</strong>: annotazioni legacy della sorgente, con modello e validazione non documentati. Solo esplorative: non sono prove.</li>
           <li><strong>Orari</strong>: privi di fuso nella sorgente; mostrati come registrati.</li>
           <li><strong>Embedding della sorgente</strong>: disponibili in remoto (MiniLM, 384 dimensioni) ma non ancora utilizzati.</li>
