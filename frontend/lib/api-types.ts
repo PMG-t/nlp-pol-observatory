@@ -587,6 +587,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analyst/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_v1_analyst_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyst/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask */
+        post: operations["ask_api_v1_analyst_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -676,7 +710,7 @@ export interface components {
              * @default posts
              * @enum {string}
              */
-            metric: "posts" | "comments" | "label_share";
+            metric: "posts" | "comments" | "label_share" | "match_share";
             /**
              * Group By
              * @enum {string}
@@ -724,6 +758,46 @@ export interface components {
             title?: string | null;
             /** Note */
             note?: string | null;
+        };
+        /** AnalystStatus */
+        AnalystStatus: {
+            /** Model */
+            model: string;
+            /** Key Configured */
+            key_configured: boolean;
+            /** Spent Usd */
+            spent_usd: number;
+            /** Budget Usd */
+            budget_usd: number;
+        };
+        /** Answer */
+        Answer: {
+            /** Model */
+            model: string;
+            /** Key Configured */
+            key_configured: boolean;
+            /** Spent Usd */
+            spent_usd: number;
+            /** Budget Usd */
+            budget_usd: number;
+            /** Question */
+            question: string;
+            /** Answerable */
+            answerable: boolean;
+            /** Message */
+            message: string;
+            /** Interpretation */
+            interpretation: string;
+            /** Caveat */
+            caveat: string;
+            spec: components["schemas"]["AnalysisSpec"] | null;
+            reading?: components["schemas"]["Reading"] | null;
+            /** Comment */
+            comment: string | null;
+            /** Comment Missing */
+            comment_missing: string | null;
+            /** Cost Usd */
+            cost_usd: number;
         };
         /** Axis */
         Axis: {
@@ -1007,6 +1081,19 @@ export interface components {
              */
             note: string;
         };
+        /** Example */
+        Example: {
+            /** Post Id */
+            post_id: string;
+            /** Group */
+            group: string;
+            /** Date */
+            date: string;
+            /** Quote */
+            quote: string;
+            /** Stance */
+            stance: string;
+        };
         /** Facets */
         Facets: {
             /** Parties */
@@ -1051,6 +1138,28 @@ export interface components {
             detail: string;
             /** Treatment */
             treatment: string;
+        };
+        /** Flagged */
+        Flagged: {
+            /** Post Id */
+            post_id: string;
+            /** Group */
+            group: string;
+            /** Date */
+            date: string;
+            /** Quote */
+            quote: string;
+            /** Mechanism */
+            mechanism: string;
+            /** Target */
+            target: string;
+        };
+        /** FrameCount */
+        FrameCount: {
+            /** Name */
+            name: string;
+            /** Count */
+            count: number;
         };
         /** FullRun */
         FullRun: {
@@ -1493,6 +1602,14 @@ export interface components {
             /** Complete */
             complete: boolean;
         };
+        /** Question */
+        Question: {
+            /** Question */
+            question: string;
+            previous?: components["schemas"]["AnalysisSpec"] | null;
+            /** History */
+            history?: string[];
+        };
         /** RankedPost */
         RankedPost: {
             /** Id */
@@ -1541,6 +1658,43 @@ export interface components {
             suppressed: boolean;
             sentiment: components["schemas"]["SentimentCounts"] | null;
             hate: components["schemas"]["HateCounts"] | null;
+        };
+        /** Reading */
+        Reading: {
+            /** Subject */
+            subject: string;
+            /** Target */
+            target: string;
+            /** Groups */
+            groups: components["schemas"]["ReadingGroup"][];
+            /** Flagged */
+            flagged: components["schemas"]["Flagged"][];
+            /** Examples */
+            examples: components["schemas"]["Example"][];
+            /** Other Posts */
+            other_posts: number;
+            /** Unread */
+            unread: number;
+            /** Unverified */
+            unverified: number;
+        };
+        /** ReadingGroup */
+        ReadingGroup: {
+            /** Name */
+            name: string;
+            /** Matching */
+            matching: number;
+            /** Read */
+            read: number;
+            /** Relevant */
+            relevant: number;
+            stance: components["schemas"]["StanceCounts"];
+            /** Frames */
+            frames: components["schemas"]["FrameCount"][];
+            /** Words */
+            words: components["schemas"]["WordCount"][];
+            /** Flagged */
+            flagged: number;
         };
         /** Repository */
         Repository: {
@@ -1726,6 +1880,17 @@ export interface components {
             /** Seconds */
             seconds: number | null;
         };
+        /** StanceCounts */
+        StanceCounts: {
+            /** Favorevole */
+            favorevole: number;
+            /** Contraria */
+            contraria: number;
+            /** Mista */
+            mista: number;
+            /** Non Espressa */
+            non_espressa: number;
+        };
         /** SuggestedProfile */
         SuggestedProfile: {
             /** Id */
@@ -1873,6 +2038,13 @@ export interface components {
             differences: string[];
             /** Evidence */
             evidence: components["schemas"]["EvidenceCheck"][];
+        };
+        /** WordCount */
+        WordCount: {
+            /** Word */
+            word: string;
+            /** Count */
+            count: number;
         };
     };
     responses: never;
@@ -3044,6 +3216,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PointPosts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_analyst_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalystStatus"];
+                };
+            };
+        };
+    };
+    ask_api_v1_analyst_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Question"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
                 };
             };
             /** @description Validation Error */

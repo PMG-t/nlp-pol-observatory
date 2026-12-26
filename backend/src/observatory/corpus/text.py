@@ -1,4 +1,4 @@
-"""Transparent lexical criterion: every term must match; phrases are exact; '-' excludes."""
+"""Transparent lexical criterion: every term must match; "a|b" matches either; phrases are exact; '-' excludes."""
 
 import re
 import unicodedata
@@ -39,12 +39,19 @@ def parse_query(query: str | None) -> list[Term]:
     for match in _TOKEN.finditer(query or ""):
         negated, phrase, word = match.groups()
         value = phrase if phrase is not None else word
-        if not value or not fold(value).strip():
+        alternatives = [value] if phrase is not None else value.split("|")
+        patterns = [_pattern(part, phrase is not None) for part in alternatives if part and fold(part).strip()]
+        if not patterns:
             continue
-        terms.append(Term(_pattern(value, phrase is not None), negated == "-", value.strip()))
+        pattern = patterns[0] if len(patterns) == 1 else f"(?:{'|'.join(patterns)})"
+        terms.append(Term(pattern, negated == "-", value.strip()))
     if len(terms) > MAX_TERMS:
         raise ValueError(f"Massimo {MAX_TERMS} termini per ricerca")
     return terms
+
+
+def readable(query: str) -> str:
+    return query.replace("|", " o ")
 
 
 def segments(text: str, terms: list[Term], width: int | None = 280) -> list[dict]:

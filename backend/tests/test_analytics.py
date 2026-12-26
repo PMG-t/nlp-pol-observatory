@@ -64,6 +64,18 @@ def test_shares_keep_their_denominator_and_show_missing_data_as_missing(client):
     assert positive["total"] == 1
 
 
+def test_match_share_keeps_all_posts_in_the_denominator(client):
+    spec = {"metric": "match_share", "group_by": "party", "filters": {"q": "clima"}}
+    result = _query(client, **spec)
+    assert result["meta"]["population"] == 4 and result["chart"]["y"]["format"] == "percent"
+    assert {(c["x"], c["count"], c["total"]) for c in result["cells"]} == {("Partito A", 1, 2), ("Partito B", 1, 2)}
+    point = client.post(
+        "/api/v1/query/posts", json={"spec": spec, "selection": [{"dimension": "party", "key": "Partito B"}]}
+    ).json()
+    assert point["total"] == 1
+    assert client.post("/api/v1/query", json={"metric": "match_share", "group_by": "party"}).status_code == 422
+
+
 @pytest.mark.parametrize(
     "spec",
     [

@@ -5,9 +5,7 @@ import re
 from dataclasses import dataclass
 from typing import Protocol
 
-import openai
-
-from observatory.semantic.provider import NotBilled, Uncertain
+from observatory.llm import Completion, OpenAIStructured
 
 PROMPT_VERSION = "1"
 BATCH_SIZE = 5
@@ -59,15 +57,6 @@ class Verdict:
     reason: str
 
 
-@dataclass
-class Completion:
-    text: str
-    input_tokens: int
-    output_tokens: int
-    cached_tokens: int = 0
-    cache_write_tokens: int = 0
-
-
 class Classifier(Protocol):
     def classify(self, instructions: str, payload: str, max_output_tokens: int) -> Completion: ...
 
@@ -80,8 +69,14 @@ def payload_for(texts: list[str]) -> str:
     return json.dumps([{"n": i, "testo": text} for i, text in enumerate(texts, 1)], ensure_ascii=False)
 
 
-def _normalise(text: str) -> str:
+def normalise(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().casefold()
+
+
+def verbatim(quote: str, text: str) -> bool:
+    """Whether the quoted words really are in the post."""
+    quoted = quote.strip('"«»“” ….')
+    return bool(quoted) and normalise(quoted) in normalise(text)
 
 
 def parse(raw: str, texts: list[str]) -> dict[int, Verdict]:
@@ -102,44 +97,12 @@ def parse(raw: str, texts: list[str]) -> dict[int, Verdict]:
             continue
         if index in verdicts:
             repeated.add(index)
-        quoted = quote.strip('"«»“” ….')
         # A "si" must rest on words that really are in the post.
-        ok = _normalise(quoted) in _normalise(texts[index]) if quoted else label != "si"
+        ok = verbatim(quote, texts[index]) if quote.strip('"«»“” ….') else label != "si"
         verdicts[index] = Verdict(label, quote, ok, reason[:300])
     return {index: verdict for index, verdict in verdicts.items() if index not in repeated}
 
 
-class OpenAIClassifier:
-    def __init__(self, api_key: str, model: str):
-        self._client = openai.OpenAI(api_key=api_key, max_retries=0, timeout=90)
-        self.model = model
-
+class OpenAIClassifier(OpenAIStructured):
     def classify(self, instructions: str, payload: str, max_output_tokens: int) -> Completion:
-        try:
-            response = self._client.responses.create(
-                model=self.model,
-                instructions=instructions,
-                input=payload,
-                reasoning={"effort": "none"},
-                max_output_tokens=max_output_tokens,
-                store=False,
-                text={"format": {"type": "json_schema", "name": "esiti", "schema": SCHEMA, "strict": True}},
-            )
-        except openai.RateLimitError as exc:
-            if exc.code == "insufficient_quota":
-                raise NotBilled("Credito OpenAI insufficiente per questo account o progetto.") from exc
-            header = exc.response.headers.get("retry-after")
-            raise NotBilled("Limite di velocità raggiunto", float(header) if header else 10.0) from exc
-        except (openai.APIConnectionError, openai.InternalServerError) as exc:
-            raise Uncertain(type(exc).__name__) from exc
-        except openai.APIStatusError as exc:
-            raise NotBilled(f"OpenAI ha rifiutato la richiesta ({exc.status_code}): {exc.message[:200]}") from exc
-        usage = response.usage
-        details = usage.input_tokens_details
-        return Completion(
-            text=response.output_text,
-            input_tokens=usage.input_tokens,
-            output_tokens=usage.output_tokens,
-            cached_tokens=getattr(details, "cached_tokens", 0) or 0,
-            cache_write_tokens=getattr(details, "cache_write_tokens", 0) or 0,
-        )
+        return self.complete(instructions, payload, max_output_tokens, "esiti", SCHEMA)

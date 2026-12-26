@@ -621,3 +621,85 @@ class Confirmation(BaseModel):
 
 class ReviewUpdate(BaseModel):
     label: Label | None
+
+
+class Question(BaseModel):
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+    # The analysis and questions a follow-up refers to.
+    previous: AnalysisSpec | None = None
+    history: list[Annotated[str, StringConstraints(max_length=500)]] = Field(default_factory=list, max_length=4)
+
+
+class AnalystStatus(BaseModel):
+    model: str
+    key_configured: bool
+    spent_usd: float
+    budget_usd: float
+
+
+class WordCount(BaseModel):
+    word: str
+    count: int
+
+
+class FrameCount(BaseModel):
+    name: str
+    count: int
+
+
+class StanceCounts(BaseModel):
+    favorevole: int
+    contraria: int
+    mista: int
+    non_espressa: int
+
+
+class ReadingGroup(BaseModel):
+    name: str
+    matching: int
+    read: int
+    relevant: int
+    stance: StanceCounts
+    frames: list[FrameCount]
+    words: list[WordCount]
+    flagged: int
+
+
+class Evidence(BaseModel):
+    post_id: str
+    group: str
+    date: str
+    quote: str
+
+
+class Flagged(Evidence):
+    mechanism: str
+    target: str
+
+
+class Example(Evidence):
+    stance: str
+
+
+class Reading(BaseModel):
+    subject: str
+    target: str
+    groups: list[ReadingGroup]
+    flagged: list[Flagged]
+    examples: list[Example]
+    other_posts: int
+    unread: int
+    unverified: int
+
+
+class Answer(AnalystStatus):
+    question: str
+    answerable: bool
+    message: str
+    interpretation: str
+    caveat: str
+    spec: AnalysisSpec | None
+    reading: Reading | None = None
+    comment: str | None
+    comment_missing: str | None
+    cost_usd: float

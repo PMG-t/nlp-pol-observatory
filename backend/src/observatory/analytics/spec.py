@@ -13,7 +13,8 @@ TIME_DIMENSIONS = ("month", "year")
 class AnalysisSpec(BaseModel):
     """What to measure, how to group it and on which posts. Never carries numbers."""
 
-    metric: Literal["posts", "comments", "label_share"] = "posts"
+    # match_share: share of each group's posts that match the text or topic filter.
+    metric: Literal["posts", "comments", "label_share", "match_share"] = "posts"
     group_by: Dimension
     split_by: Dimension | None = None
     filters: FilterSpec = Field(default_factory=FilterSpec)
@@ -30,6 +31,11 @@ class AnalysisSpec(BaseModel):
             raise ValueError("Scegli mese oppure anno, non entrambi")
         if (self.metric == "label_share") != bool(self.run_id):
             raise ValueError("Le quote di un criterio richiedono un'esecuzione del Laboratorio, le altre misure no")
+        if self.metric == "match_share":
+            if not (self.filters.terms() or self.filters.topic):
+                raise ValueError("Per una quota indica le parole da cercare o un tema")
+            if "topic" in (self.group_by, self.split_by) and self.filters.topic:
+                raise ValueError("Non si può raggruppare per tema la quota di un tema")
         return self
 
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, BookOpenText, ChartColumn, Columns3, Compass, FlaskConical, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Settings2 } from "lucide-react";
+import { Bookmark, BookOpenText, ChartColumn, Columns3, Compass, FlaskConical, LayoutDashboard, MessageSquare, PanelLeftClose, PanelLeftOpen, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -14,6 +14,7 @@ const NAV = [
   { href: "/", label: "Panoramica", icon: LayoutDashboard },
   { href: "/explore", label: "Esplora", icon: Compass },
   { href: "/compare", label: "Confronta", icon: Columns3 },
+  { href: "/analyst", label: "Chiedi", icon: MessageSquare },
   { href: "/analyze", label: "Analizza", icon: ChartColumn },
   { href: "/lab", label: "Laboratorio", icon: FlaskConical },
   { href: "/analyses", label: "Analisi salvate", icon: Bookmark },

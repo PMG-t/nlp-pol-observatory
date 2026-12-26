@@ -53,6 +53,9 @@ function Analyze() {
           }}>
             <option value="posts">Numero di post</option>
             <option value="comments">Commenti dichiarati</option>
+            <option value="match_share" disabled={!filters.q && !filters.topic.length}>
+              Quota di post con il testo o tema filtrato
+            </option>
             {runs?.filter((run) => run.counts.annotated > 0).map((run) => (
               <option key={run.id} value={`run:${run.id}`}>
                 Quota «{run.name}» v{run.version_number} · {describeSpec({ kind: "overview", filters: run.scope }).join(", ")}

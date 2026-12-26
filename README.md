@@ -1,6 +1,6 @@
 # Osservatorio NLP-POL
 
-Osservatorio locale sulla comunicazione politica italiana. Interroga il corpus NLP-POL direttamente da Hugging Face e offre: Panoramica statistica, Esplora (post, profili, Dataset Explorer), **ricerca per parole e per significato**, Confronta (temi legacy o criteri lessicali per partito), schede profilo, anteprime dei record, ricerca universale (Ctrl K), analisi salvate con evidenze citate e verificabili, un **Laboratorio** per classificare i post secondo criteri propri e Metodologia con controllo qualità. Non include ancora chat AI, Workspace o pubblicazione.
+Osservatorio locale sulla comunicazione politica italiana. Interroga il corpus NLP-POL direttamente da Hugging Face e offre: Panoramica statistica, Esplora (post, profili, Dataset Explorer), **ricerca per parole e per significato**, Confronta (temi legacy o criteri lessicali per partito), schede profilo, anteprime dei record, ricerca universale (Ctrl K), analisi salvate con evidenze citate e verificabili, un **Laboratorio** per classificare i post secondo criteri propri, **Analizza** per costruire grafici, **Chiedi** (analista AI) e Metodologia con controllo qualità. Non include ancora Workspace, dossier o pubblicazione.
 
 ## Specifiche e Copilot
 
@@ -17,10 +17,11 @@ nlp-pol-observatory/
     semantic/       embedding riprendibili, tetto di spesa, ricerca per somiglianza
     analytics/      AnalysisSpec, calcolo e descrizione dei grafici (ChartSpec)
     lab/            criteri versionati, classificazione riprendibile, controlli manuali
+    analyst/        domanda → AnalysisSpec convalidato → risultato e commento controllato
   backend/migrations/  Alembic
   backend/tests/
   frontend/
-    app/            pagine Next.js (/, /explore, /compare, /analyze, /lab, /analyses, /entities/[id], /methodology)
+    app/            pagine Next.js (/, /explore, /compare, /analyst, /analyze, /lab, /analyses, /entities/[id], /methodology)
     components/     shell, ricerca, filtri, anteprima, grafici
     lib/            client API tipizzato (api-types.ts generato), formati, palette
   __scripts__/      avvio su Windows
@@ -32,7 +33,7 @@ Creare moduli di dominio, pipeline, migrazioni e adapter quando servono; evitare
 
 ## Prerequisiti
 
-Python 3.11 o 3.12, Node.js 22 o 24 LTS, npm, accesso di rete a Hugging Face e Docker Desktop per PostgreSQL con pgvector ([compose.yaml](compose.yaml)). Senza database l'esplorazione per parole funziona; analisi salvate e ricerca per significato no. La chiave OpenAI serve solo per la ricerca per significato e il laboratorio.
+Python 3.11 o 3.12, Node.js 22 o 24 LTS, npm, accesso di rete a Hugging Face e Docker Desktop per PostgreSQL con pgvector ([compose.yaml](compose.yaml)). Senza database l'esplorazione per parole funziona; analisi salvate e ricerca per significato no. La chiave OpenAI serve solo per la ricerca per significato, il laboratorio e l'analista.
 
 Alla prima installazione copia `.env.example` in `.env` e imposta una password locale in `POSTGRES_PASSWORD`. PostgreSQL è esposto solo su `127.0.0.1:5433`, per non entrare in conflitto con un'installazione sulla 5432.
 
@@ -87,9 +88,24 @@ In «Laboratorio» si scrive un criterio (definizione, casi da includere ed escl
 
 ## Analizza: analisi e grafici
 
-«Analizza» misura numero di post, commenti dichiarati o la quota di un criterio del Laboratorio, raggruppando e suddividendo per mese, anno, partito, profilo o tema legacy. Barre, linee o mappa di calore; ogni barra, punto o cella apre i post che conta; l'analisi si può salvare e verificare.
+«Analizza» misura numero di post, commenti dichiarati, quota di post con un testo o un tema, o quota di un criterio del Laboratorio, raggruppando e suddividendo per mese, anno, partito, profilo o tema legacy. Barre, linee o mappa di calore; ogni barra, punto o cella apre i post che conta; l'analisi si può salvare e verificare.
 
-La richiesta è un `AnalysisSpec` ([spec.py](backend/src/observatory/analytics/spec.py)): il server calcola i numeri e descrive il grafico (`ChartSpec`), il browser disegna soltanto. È il contratto che userà anche l'analista AI. Le quote di un criterio valgono solo per le esecuzioni su un ambito intero, mai per i campioni.
+La richiesta è un `AnalysisSpec` ([spec.py](backend/src/observatory/analytics/spec.py)): il server calcola i numeri e descrive il grafico (`ChartSpec`), il browser disegna soltanto. È il contratto che usa anche l'analista AI. Le quote di un criterio valgono solo per le esecuzioni su un ambito intero, mai per i campioni.
+
+## Chiedi: l'analista AI
+
+In «Chiedi» si fa una domanda in italiano. Il modello (`gpt-6-luna`) la traduce in un `AnalysisSpec`; il server accetta solo valori presenti nel catalogo. La frase «Ho letto così» e i limiti sono scritti dal server a partire dalla richiesta eseguita, non dal modello. Due modi di rispondere:
+
+- **Quanto, chi di più, andamento**: il server calcola i numeri e mostra il grafico con i post dietro ogni punto. Il commento è dell'AI ed è scartato se contiene numeri assenti dai dati.
+- **Come se ne parla** (posizione, frame, parole, linguaggio discriminatorio): il server cerca i post con radici alternative (`immigra|migrant|sbarc…`), ne estrae al massimo 40 per partito (6 partiti; estrazione riproducibile) e il modello li annota **senza sapere di chi sono**: pertinenza, posizione verso un bersaglio dichiarato, frame, eventuale meccanismo discriminatorio e citazione letterale. Il server verifica le citazioni, conta, e calcola le parole caratteristiche su tutti i post trovati (log-odds rispetto agli altri). La sintesi è scartata se contiene numeri o citazioni non presenti nel materiale letto. Se il filtro del provider la blocca per il linguaggio citato, viene riscritta dai soli conteggi.
+
+Limiti della lettura: annotazioni automatiche **non validate**, su un campione, non salvate come analisi (restano nella scheda del browser). Le segnalazioni sono indizi da verificare sul post, non verdetti su persone o partiti. I post che non usano le parole cercate restano fuori.
+
+- Richiede `OPENAI_API_KEY` e `OBS_ANALYST_BUDGET_USD` maggiore di zero. Un conteggio costa meno di 0,001 $, una lettura qualche centesimo; il costo massimo è riservato prima di inviare.
+- Al provider vanno la domanda, il catalogo (partiti, profili, temi, criteri), i risultati aggregati e, solo per le letture, le caption dei post letti senza autore né partito (le citazioni tornano poi nella richiesta di sintesi con il partito). Mai i commenti.
+- La conversazione resta nella scheda del browser.
+
+Nelle ricerche `a|b` significa «una delle due»; parole separate da spazi devono comparire tutte.
 
 ## Analisi salvate ed evidenze
 

@@ -4,16 +4,15 @@ import json
 import time
 from collections import deque
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Callable
 
 import sqlalchemy as sa
-import tiktoken
 
 from observatory.analyses.db import Database
 from observatory.lab import classifier as prompts
 from observatory.lab import store
+from observatory.llm import Prices, count_tokens
 from observatory.semantic.ledger import BudgetExceeded, Ledger
 from observatory.semantic.provider import NotBilled, Uncertain
 
@@ -21,30 +20,6 @@ WORKERS = 8
 ATTEMPTS = 5
 MAX_UNCERTAIN = 3
 SCHEMA_TOKENS = 200
-
-
-@dataclass
-class Prices:
-    """US dollars per million tokens."""
-
-    input: float
-    cached_input: float
-    cache_write: float
-    output: float
-
-    def cost(self, completion: prompts.Completion) -> float:
-        plain = completion.input_tokens - completion.cached_tokens - completion.cache_write_tokens
-        return (
-            max(plain, 0) * self.input + completion.cached_tokens * self.cached_input
-            + completion.cache_write_tokens * self.cache_write + completion.output_tokens * self.output
-        ) / 1_000_000
-
-    def ceiling(self, input_tokens: int, output_tokens: int) -> float:
-        return (input_tokens * max(self.input, self.cache_write) + output_tokens * self.output) / 1_000_000
-
-
-def count_tokens(text: str) -> int:
-    return len(tiktoken.get_encoding("o200k_base").encode_ordinary(text))
 
 
 def pending_hashes(database: Database, run_id: str) -> list[str]:

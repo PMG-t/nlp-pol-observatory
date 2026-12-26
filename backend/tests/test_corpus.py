@@ -31,7 +31,8 @@ def test_missing_likes_stay_missing_and_small_groups_are_suppressed(engine):
 @pytest.mark.parametrize(
     "query, expected",
     [("citta", {"new"}), ("lavor", {"new", "b1"}), ('"lavoro"', {"new"}), ("lavor -sicurezza", {"new"}),
-     ("(.*)", set())],
+     ("(.*)", set()), ("sicurezza|salari", {"b1"}), ("lavor|inesistente", {"new", "b1"}),
+     ("lavor -sicurezza|inesistente", {"new"})],
 )
 def test_lexical_criterion(engine, query, expected):
     result = queries.search_posts(engine, FilterSpec(q=query), "recent", 1, 25)

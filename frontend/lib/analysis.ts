@@ -18,8 +18,9 @@ const SERIES_COLORS = ["#b52031", "#285b94", "#246c4d", "#875500", "#7b3fa3", "#
 
 export function readSpec(search: { get(k: string): string | null; getAll(k: string): string[] }): Spec {
   const run = search.get("run");
+  const metric = search.get("metric");
   return {
-    metric: run ? "label_share" : search.get("metric") === "comments" ? "comments" : "posts",
+    metric: run ? "label_share" : metric === "comments" || metric === "match_share" ? metric : "posts",
     group_by: (search.get("group") as Dimension | null) ?? "party",
     split_by: (search.get("split") as Dimension | null) ?? null,
     filters: apiFilters(readFilters(search)),

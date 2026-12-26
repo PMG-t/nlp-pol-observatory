@@ -9,6 +9,7 @@ from observatory.analytics.spec import TIME_DIMENSIONS, AnalysisSpec, Selection
 from observatory.corpus import queries
 from observatory.corpus.engine import CorpusEngine
 from observatory.corpus.filters import FilterSpec, compile_filter
+from observatory.corpus.text import readable
 
 MISSING = "Non indicato"
 TITLES = {"month": "Mese", "year": "Anno", "party": "Partito", "profile": "Profilo", "topic": "Tema (legacy)"}
@@ -37,9 +38,13 @@ class LabelSet:
 
 
 def _source(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None):
-    """Cursor, FROM, WHERE and parameters of the posts the analysis is about."""
+    """Cursor, FROM, WHERE and parameters of the posts the analysis is about (its denominator)."""
     cursor = engine.cursor()
-    where, params = compile_filter(spec.filters)
+    filters = spec.filters
+    if spec.metric == "match_share":
+        # The words and topics define the numerator, not the population.
+        filters = filters.model_copy(update={"q": None, "topic": []})
+    where, params = compile_filter(filters)
     source = "posts p"
     if spec.metric == "label_share":
         if labels is None:
@@ -55,6 +60,15 @@ def _source(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None):
         )
         source = "posts p JOIN lab_labels l ON l.post_id = p.id"
     return cursor, source, where, params
+
+
+def _numerator(spec: AnalysisSpec) -> tuple[str, list]:
+    """SQL condition of the posts a share counts."""
+    if spec.metric == "label_share":
+        return "l.label = 'si'", []
+    if spec.metric == "match_share":
+        return compile_filter(FilterSpec(q=spec.filters.q, topic=spec.filters.topic))
+    return "false", []
 
 
 def describe_scope(scope: FilterSpec) -> str:
@@ -100,17 +114,17 @@ def compute(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None = 
     dimensions.sort(key=lambda dimension: dimension not in TIME_DIMENSIONS)
     x, series = dimensions[0], dimensions[1] if len(dimensions) > 1 else None
 
-    label = "l.label" if spec.metric == "label_share" else "NULL"
+    match, match_params = _numerator(spec)
     columns = f"{EXPRESSIONS[x]} AS x, " + (f"{EXPRESSIONS[series]}" if series else "NULL") + " AS s"
     rows = cursor.execute(
         f"""
         SELECT x, s, count(*) AS posts, coalesce(sum(comments), 0)::BIGINT AS comments,
-               count(*) FILTER (label = 'si') AS positive
-        FROM (SELECT {columns}, coalesce(p.source_comment_count, 0) AS comments, {label} AS label
+               count(*) FILTER (matched) AS positive
+        FROM (SELECT {columns}, coalesce(p.source_comment_count, 0) AS comments, ({match}) AS matched
               FROM {source} WHERE {where}) AS base
         GROUP BY x, s
         """,
-        params,
+        [*match_params, *params],
     ).fetchall()
     population = cursor.execute(f"SELECT count(*) FROM {source} WHERE {where}", params).fetchone()[0]
 
@@ -161,6 +175,15 @@ def compute(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None = 
     if spec.metric == "comments":
         measure = "Commenti dichiarati"
         warnings.append("Commenti dichiarati dalla sorgente: misurano il volume, non il consenso.")
+    elif spec.metric == "match_share":
+        wanted = []
+        if spec.filters.q:
+            wanted.append(f"il testo «{readable(spec.filters.q)}»")
+        if spec.filters.topic:
+            wanted.append("i temi legacy " + ", ".join(spec.filters.topic))
+        measure = "Quota di post con " + " e ".join(wanted)
+        denominator = "tutti i post del gruppo nel perimetro"
+        warnings.append("La quota misura le parole o i temi scelti, non posizioni o intenzioni.")
     elif spec.metric == "label_share":
         measure = f"Quota di post «{labels.name}» (versione {labels.version})"
         denominator = "post classificati del gruppo, incerti compresi"
@@ -168,9 +191,9 @@ def compute(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None = 
         warnings.append(f"Il criterio è stato classificato su: {describe_scope(labels.scope)}.")
         if len(labels.labels) < labels.posts:
             warnings.append(f"Classificazione incompleta: {len(labels.labels)} post su {labels.posts}.")
-        small = sum(cell["small"] for cell in cells)
-        if small:
-            warnings.append(f"Quote calcolate su meno di {queries.SMALL_SAMPLE} post: {small}. Confronto poco affidabile.")
+    small = sum(cell["small"] for cell in cells)
+    if small:
+        warnings.append(f"Quote calcolate su meno di {queries.SMALL_SAMPLE} post: {small}. Confronto poco affidabile.")
     if "topic" in dimensions:
         warnings.append("Temi legacy non validati: un post può averne più di uno, quindi le barre non si sommano.")
 
@@ -190,7 +213,7 @@ def compute(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None = 
             "kind": kind,
             "x": axis(x, x_values),
             "series": axis(series, series_values) if series else None,
-            "y": {"title": measure, "format": "percent" if spec.metric == "label_share" else "int"},
+            "y": {"title": measure, "format": "percent" if spec.metric.endswith("_share") else "int"},
         },
         "cells": cells,
     }
@@ -209,8 +232,10 @@ def point_posts(
         else:
             clauses.append(f"{EXPRESSIONS[item.dimension]} = ?")
         values.append(item.key)
-    if spec.metric == "label_share":
-        clauses.append("l.label = 'si'")
+    if spec.metric.endswith("_share"):
+        match, match_params = _numerator(spec)
+        clauses.append(match)
+        values += match_params
     condition = " AND ".join(f"({clause})" for clause in clauses)
     total = cursor.execute(f"SELECT count(*) FROM {source} WHERE {condition}", values).fetchone()[0]
     order = "p.source_comment_count DESC NULLS LAST" if spec.metric == "comments" else "p.published_at DESC NULLS LAST"
@@ -227,9 +252,12 @@ def point_posts(
 def membership(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None = None) -> dict:
     """Exact set of posts (and labels) behind a saved result."""
     cursor, source, where, params = _source(engine, spec, labels)
-    item = "p.id || ':' || l.label" if spec.metric == "label_share" else "p.id"
+    item, item_params = "p.id", []
+    if spec.metric.endswith("_share"):
+        match, item_params = _numerator(spec)
+        item = f"p.id || ':' || CAST(coalesce(({match}), false) AS VARCHAR)"
     count, digest = cursor.execute(
         f"SELECT count(*), sha256(coalesce(string_agg({item}, ',' ORDER BY p.id), '')) FROM {source} WHERE {where}",
-        params,
+        [*item_params, *params],
     ).fetchone()
     return {"count": count, "hash": digest, "completeness": "exact"}

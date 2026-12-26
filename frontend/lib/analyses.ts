@@ -49,7 +49,10 @@ export function describeSpec(spec: Schemas["AnalysisSummary"]["spec"]): string[]
   const parts: string[] = [];
   if (spec.kind === "query") {
     const query = spec.query as Schemas["AnalysisSpec"];
-    const measure = { posts: "Numero di post", comments: "Commenti dichiarati", label_share: "Quota di un criterio del Laboratorio" };
+    const measure = {
+      posts: "Numero di post", comments: "Commenti dichiarati", label_share: "Quota di un criterio del Laboratorio",
+      match_share: "Quota di post con il testo o il tema filtrato",
+    };
     const groups = [query.group_by, query.split_by].filter(Boolean).map((d) => DIMENSION_NAMES[d as string]);
     parts.push(`${measure[query.metric ?? "posts"]} per ${groups.join(" e ")}`);
   }
@@ -74,7 +77,7 @@ export function reopenHref(spec: Schemas["AnalysisSummary"]["spec"]): string {
     params.set("group", query.group_by);
     if (query.split_by) params.set("split", query.split_by);
     if (query.run_id) params.set("run", query.run_id);
-    else if (query.metric === "comments") params.set("metric", query.metric);
+    else if (query.metric && query.metric !== "posts") params.set("metric", query.metric);
     return `/analyze?${params}`;
   }
   if (spec.kind !== "compare") return `/explore?${params}`;

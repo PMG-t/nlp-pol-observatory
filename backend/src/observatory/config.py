@@ -46,6 +46,14 @@ class Settings(BaseSettings):
     obs_annotation_price_cache_write: float = 0.125
     obs_annotation_price_output: float = 0.50
 
+    # The AI analyst has its own cumulative cap. 0 (default) disables it.
+    obs_analyst_budget_usd: float = 0.0
+    obs_analyst_model: str = "gpt-6-luna"
+    obs_analyst_price_input: float = 0.10
+    obs_analyst_price_cached_input: float = 0.01
+    obs_analyst_price_cache_write: float = 0.125
+    obs_analyst_price_output: float = 0.50
+
     # Local registry of saved analyses (Docker Compose service). OBS_DATABASE_URL overrides.
     obs_database_url: SecretStr | None = None
     postgres_db: str = "observatory"

@@ -416,7 +416,7 @@ class LabService:
             version = self._version(run["version_id"])
             result.append(
                 {**self._summary(run, version["number"]), "name": version["name"],
-                 "definition_id": version["definition_id"]}
+                 "criterion": version["criterion"], "definition_id": version["definition_id"]}
             )
         return result
 

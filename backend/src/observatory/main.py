@@ -5,7 +5,9 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from observatory.analyses.db import Database, DatabaseUnavailable
+from observatory.analyst.service import AnalystService, AnalystUnavailable
 from observatory.api.analyses import router as analyses_router
+from observatory.api.analyst import router as analyst_router
 from observatory.api.analytics import router as analytics_router
 from observatory.api.corpus import router as corpus_router
 from observatory.api.health import router as health_router
@@ -35,18 +37,21 @@ def create_app(
     database: Database | None = None,
     semantic: SemanticService | None = None,
     lab: LabService | None = None,
+    analyst: AnalystService | None = None,
 ) -> FastAPI:
     app = FastAPI(title="Osservatorio NLP-POL", version="0.1.0")
     app.state.engine = engine or build_engine(get_settings())
     app.state.database = database or Database(get_settings().database_url)
     app.state.semantic = semantic or SemanticService.from_settings(get_settings(), app.state.database)
     app.state.lab = lab or LabService.from_settings(get_settings(), app.state.database, app.state.semantic)
+    app.state.analyst = analyst or AnalystService.from_settings(get_settings(), app.state.database, app.state.lab)
     app.include_router(health_router, prefix="/api/v1")
     app.include_router(corpus_router, prefix="/api/v1")
     app.include_router(analyses_router, prefix="/api/v1")
     app.include_router(semantic_router, prefix="/api/v1")
     app.include_router(lab_router, prefix="/api/v1")
     app.include_router(analytics_router, prefix="/api/v1")
+    app.include_router(analyst_router, prefix="/api/v1")
 
     def error(status_code: int, code: str, exc: Exception) -> JSONResponse:
         return JSONResponse({"code": code, "message": str(exc), "retryable": False}, status_code=status_code)
@@ -54,6 +59,7 @@ def create_app(
     app.add_exception_handler(LabNotFound, lambda _, exc: error(404, "not_found", exc))
     app.add_exception_handler(LabBusy, lambda _, exc: error(409, "lab_busy", exc))
     app.add_exception_handler(LabUnavailable, lambda _, exc: error(503, "lab_unavailable", exc))
+    app.add_exception_handler(AnalystUnavailable, lambda _, exc: error(503, "analyst_unavailable", exc))
 
     @app.exception_handler(SemanticUnavailable)
     @app.exception_handler(BudgetExceeded)
