@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 
 import { useData, usePreferences } from "@/app/providers";
 import Chart from "@/components/Chart";
@@ -11,10 +10,13 @@ import FilterBar from "@/components/FilterBar";
 import { Party } from "@/components/PostList";
 import Reactions from "@/components/Reactions";
 import SaveAnalysis from "@/components/SaveAnalysis";
+import VisualBoard from "@/components/VisualBoard";
+import VisualDetails from "@/components/VisualDetails";
+import { corpusSpec, pageFilter, type VisualPoint } from "@/lib/visual-selection";
 import { horizontalBars, timeline } from "@/lib/charts";
 import type { Schemas } from "@/lib/client";
 import { filterParams } from "@/lib/filters";
-import { fmt, monthBounds } from "@/lib/format";
+import { fmt } from "@/lib/format";
 import { partyColor } from "@/lib/palette";
 import { useUrlState } from "@/lib/url-state";
 
@@ -29,17 +31,22 @@ function Kpi({ label, value, note }: { label: string; value: string; note: strin
 }
 
 function Overview() {
-  const router = useRouter();
   const { theme } = usePreferences();
   const { filters, setFilters, replace } = useUrlState();
   const params = useMemo(() => filterParams(filters), [filters]);
   const { data, error, isPlaceholderData } = useData<Schemas["Overview"]>("/overview", params);
   const [perProfile, setPerProfile] = useState(false);
 
-  const explore = useCallback(
-    (patch: Parameters<typeof filterParams>[0]) => router.push(`/explore?${filterParams({ ...filters, ...patch })}`),
-    [router, filters],
-  );
+  const [focus, setFocus] = useState<{ key: string; point: VisualPoint } | null>(null);
+  const scopeKey = params.toString();
+  const picked = focus?.key === scopeKey ? focus.point : null;
+  const root = useMemo(() => corpusSpec(filters), [filters]);
+  const select = (point: VisualPoint) => { if (!isPlaceholderData) setFocus({ key: scopeKey, point }); };
+  const apply = (points: VisualPoint[]) => {
+    const next = pageFilter(filters, points.flatMap(p => p.selection));
+    if (!next) return false;
+    setFilters(next); setFocus(null); return true;
+  };
 
   const months = useMemo(() => data?.timeline.map((t) => t.month) ?? [], [data]);
   const timelineOption = useMemo(() => timeline(months, data?.timeline.map((t) => t.posts) ?? []), [months, data]);
@@ -62,14 +69,14 @@ function Overview() {
         <h1>La comunicazione politica italiana su Instagram</h1>
         <p className="lede">
           Post di profili politici e reazioni raccolte nel corpus NLP-POL. Ogni numero è calcolato dai dati dello snapshot:
-          seleziona un grafico per arrivare ai singoli post.
+          seleziona un elemento per aprire grafici collegati, oppure applica la selezione a tutta la pagina.
         </p>
         <div className="flex flex-wrap gap-2">
           <Link className="btn btn-primary" href="/explore">Esplora i post</Link>
           <Link className="btn h-auto! min-h-8 whitespace-normal! py-1" href="/compare?measure=terms&term=lavoro&term=sicurezza&term=clima">Confronta lavoro, sicurezza e clima tra partiti</Link>
         </div>
       </header>
-      <FilterBar filters={filters} onChange={setFilters} onReset={() => replace(new URLSearchParams())} fields={["party", "period"]} />
+      <FilterBar filters={filters} onChange={setFilters} onReset={() => replace(new URLSearchParams())} fields={["q", "party", "topic", "period", "sentiment", "comments"]} />
       <div>
         <SaveAnalysis kind="overview" filters={filters} suggestedTitle={filters.party.length ? `Panoramica: ${filters.party.join(", ")}` : "Panoramica del corpus"} />
       </div>
@@ -93,9 +100,9 @@ function Overview() {
                 context={`Per mese di pubblicazione · n = ${fmt.int(totals.posts)}`}
                 method="Conteggio dei post per mese solare secondo l'orario sorgente. I mesi senza post nel corpus valgono zero: indicano assenza nella raccolta, non necessariamente inattività."
                 meta={data.meta}
-                table={{ columns: ["Mese", "Post"], rows: data.timeline.map((t) => [fmt.month(t.month), t.posts]) }}
+                table={{ columns: ["Mese", "Post"], rows: data.timeline.map((t) => [<button className="link" onClick={() => select({ selection: [{ dimension: "month", key: t.month }], label: fmt.month(t.month) })}>{fmt.month(t.month)}</button>, t.posts]) }}
               >
-                <Chart height={260} label="Post per mese" build={timelineOption} onSelect={(e) => explore(monthBounds(months[e.dataIndex]))} />
+                <Chart height={260} label="Post per mese" build={timelineOption} onSelect={(e) => { const month=months[e.dataIndex]; if (month) select({selection:[{dimension:"month",key:month}],label:fmt.month(month)}); }} />
               </ChartFrame>
               <div className="grid gap-3 xl:grid-cols-2">
                 <ChartFrame
@@ -104,9 +111,9 @@ function Overview() {
                   method="Il partito è l'affiliazione registrata nello snapshot, non necessariamente quella alla data del post. I post degli affiliati non sono la voce ufficiale del partito."
                   meta={data.meta}
                   controls={<button className="btn" aria-pressed={perProfile} onClick={() => setPerProfile(!perProfile)}>Per profilo</button>}
-                  table={{ columns: ["Partito", "Post", "Profili attivi", "Post per profilo"], rows: data.parties.map((p) => [p.party, p.posts, p.active_profiles, fmt.num(p.posts_per_profile)]) }}
+                  table={{ columns: ["Partito", "Post", "Profili attivi", "Post per profilo"], rows: data.parties.map((p) => [<button className="link" onClick={() => select({ selection: [{ dimension: "party", key: p.party }], label: p.party })}>{p.party}</button>, p.posts, p.active_profiles, fmt.num(p.posts_per_profile)]) }}
                 >
-                  <Chart height={Math.max(220, parties.length * 28)} label="Post per partito" build={partyOption} onSelect={(e) => explore({ party: [e.name] })} />
+                  <Chart height={Math.max(220, parties.length * 28)} label="Post per partito" build={partyOption} onSelect={(e) => { const party=parties[e.dataIndex]?.party; if(party) select({selection:[{dimension:"party",key:party}],label:party}); }} />
                 </ChartFrame>
                 <ChartFrame
                   title="Temi"
@@ -114,11 +121,14 @@ function Overview() {
                   method="Etichette tematiche legacy assegnate nella sorgente (tassonomia e modello non documentati). Numeratore: post con il tema; denominatore: post selezionati."
                   warning="Classificazione legacy non validata."
                   meta={data.meta}
-                  table={{ columns: ["Tema", "Post", "Quota"], rows: data.topics.map((t) => [t.topic, t.posts, fmt.pct(t.share)]) }}
+                  table={{ columns: ["Tema", "Post", "Quota"], rows: data.topics.map((t) => [<button className="link" onClick={() => select({selection:[{dimension:"topic",key:t.topic}],label:t.topic})}>{t.topic}</button>, t.posts, fmt.pct(t.share)]) }}
                 >
-                  <Chart height={Math.max(220, topics.length * 28)} label="Quota di post per tema" build={topicOption} onSelect={(e) => explore({ topic: [e.name] })} />
+                  <Chart height={Math.max(220, topics.length * 28)} label="Quota di post per tema" build={topicOption} onSelect={(e) => { const topic=topics[e.dataIndex]?.topic; if(topic) select({selection:[{dimension:"topic",key:topic}],label:topic}); }} />
                 </ChartFrame>
               </div>
+              {picked && <VisualDetails key={JSON.stringify(picked)} root={root} initial={picked} onApply={apply} onClose={() => setFocus(null)} />}
+              <VisualBoard root={root} title="Attività e linguaggio" charts={[{dimension:"profile"},{dimension:"month",metric:"comments"},{dimension:"sentiment"},{dimension:"hate_label"}]} onPoint={select} />
+              <VisualBoard root={root} title="Dimensioni incrociate" charts={[{dimension:"month",split:"party"},{dimension:"party",split:"topic"}]} onPoint={select} />
               <div className="grid gap-3 xl:grid-cols-2">
                 <section className="panel stack">
                   <h3>Reazioni del pubblico ai post selezionati</h3>

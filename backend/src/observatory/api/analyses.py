@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from observatory.analyses import service, store
 from observatory.analyses.db import Database
 from observatory.api import schemas
-from observatory.api.corpus import Engine
+from observatory.api.corpus import PostsEngine
 from observatory.corpus.engine import CorpusEngine
 
 router = APIRouter(prefix="/analyses", tags=["analyses"])
@@ -21,13 +21,11 @@ def database_dependency(request: Request) -> Database:
 Db = Annotated[Database, Depends(database_dependency)]
 
 
-def complete_engine(engine: Engine) -> CorpusEngine:
-    # Results include reaction aggregates, so every stage must be loaded to be reproducible.
-    engine.require("comments")
-    return engine
-
-
-FullEngine = Annotated[CorpusEngine, Depends(complete_engine)]
+def require_analysis_data(engine: CorpusEngine, kind: str) -> None:
+    # Only the overview includes collected reaction aggregates. Chart queries and comparisons
+    # use the canonical posts, including the source-declared comment counts.
+    if kind == "overview":
+        engine.require("comments")
 
 
 def _labels(request: Request, spec: dict):
@@ -54,7 +52,8 @@ def list_analyses(database: Db) -> list[dict]:
 
 
 @router.post("", status_code=201, response_model=schemas.AnalysisDetail)
-def create_analysis(payload: schemas.AnalysisCreate, request: Request, database: Db, engine: FullEngine) -> dict:
+def create_analysis(payload: schemas.AnalysisCreate, request: Request, database: Db, engine: PostsEngine) -> dict:
+    require_analysis_data(engine, payload.kind)
     spec = service.build_spec(payload.kind, payload.filters, payload.measure, payload.terms, payload.query)
     computed = service.compute(engine, spec, _labels(request, spec))
     with database.transaction() as connection:
@@ -99,7 +98,7 @@ def delete_analysis(analysis_id: str, database: Db) -> Response:
 
 @router.post("/{analysis_id}/evidence", status_code=201, response_model=schemas.AnalysisDetail)
 def add_evidence(
-    analysis_id: str, payload: schemas.EvidenceCreate, request: Request, database: Db, engine: FullEngine
+    analysis_id: str, payload: schemas.EvidenceCreate, request: Request, database: Db, engine: PostsEngine
 ) -> dict:
     with database.transaction() as connection:
         spec = _load(connection, analysis_id)["spec"]
@@ -127,7 +126,8 @@ def delete_evidence(analysis_id: str, evidence_id: str, database: Db) -> dict:
 
 
 @router.post("/{analysis_id}/verify", response_model=schemas.Verification)
-def verify_analysis(analysis_id: str, request: Request, database: Db, engine: FullEngine) -> dict:
+def verify_analysis(analysis_id: str, request: Request, database: Db, engine: PostsEngine) -> dict:
     with database.transaction() as connection:
         analysis = _load(connection, analysis_id)
+    require_analysis_data(engine, analysis["kind"])
     return service.verify(engine, analysis, _labels(request, analysis["spec"]))

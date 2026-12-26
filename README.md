@@ -152,3 +152,11 @@ Regole principali (dettaglio in app, pagina Metodologia):
 - `instagram_posts_count` non corrisponde ai record presenti e non viene usato.
 - Partito = affiliazione nello snapshot. Temi, tono e discorso d'odio sono etichette legacy non validate.
 - La ricerca è lessicale e deterministica, non semantica.
+
+### Esplorazione visuale collegata
+
+Panoramica, Esplora, Confronta, Analizza e i profili supportano la selezione di un elemento visuale e l'apertura di un perimetro di dettaglio. Le distribuzioni di dettaglio sono query dello stesso insieme di post. Ogni ulteriore selezione aggiunge una condizione AND; le selezioni tematiche non si trasformano in un filtro OR. Si può risalire al livello precedente, aprire le evidenze, salvare una misura o trasferirla in Analizza. Dove la combinazione è rappresentabile dai filtri globali, «Filtra pagina» aggiorna anche i widget della pagina; altrimenti il perimetro resta consultabile e salvabile nel dettaglio.
+
+Il server accetta `AnalysisSpec.within` (chiavi semantiche di categoria, massimo 12) e `matched_only` (solo positivi di un run del Laboratorio). Il dettaglio di una quota conta i post del numeratore. Il contratto è condiviso con query, verifiche e registro delle analisi; le vecchie specifiche senza selezioni conservano il formato persistito precedente. `VisualChart` adatta il risultato neutro a ECharts, con alternative di rappresentazione compatibili (linea/area per serie temporali, anello solo per conteggi di categorie disgiunte ed esaustive, barre raggruppate per matrici contenute). I dati mancanti non sono trasformati in zero. I temi, il tono e le etichette di discorso d'odio legacy restano esplorativi e non validati.
+
+La configurazione libera e persistente di layout dashboard, i grafi semantici e il Canvas investigativo rimangono sviluppi separati. Non sono necessarie chiamate AI per le interazioni visuali.

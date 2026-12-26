@@ -26,7 +26,7 @@ function Analyze() {
     queryFn: ({ signal }) => api<Schemas["FullRun"][]>("/lab/runs", undefined, signal),
     retry: false,
   });
-  const measure = spec.run_id ? `run:${spec.run_id}` : (spec.metric ?? "posts");
+  const measure = spec.run_id && !spec.matched_only ? `run:${spec.run_id}` : (spec.metric ?? "posts");
 
   const set = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(window.location.search);
@@ -49,7 +49,7 @@ function Analyze() {
           <span className="meta">Misura</span>
           <select className="control w-full" value={measure} onChange={(e) => {
             const value = e.target.value;
-            set(value.startsWith("run:") ? { run: value.slice(4), metric: null } : { run: null, metric: value === "posts" ? null : value });
+            set(value.startsWith("run:") ? { run: value.slice(4), metric: null, matched: null } : { run: null, matched: null, metric: value === "posts" ? null : value });
           }}>
             <option value="posts">Numero di post</option>
             <option value="comments">Commenti dichiarati</option>
@@ -86,10 +86,12 @@ function Analyze() {
         onChange={setFilters}
         onReset={() => {
           const next = new URLSearchParams(window.location.search);
-          for (const key of [...next.keys()]) if (!["metric", "group", "split", "run"].includes(key)) next.delete(key);
+          for (const key of [...next.keys()]) if (!["metric", "group", "split", "run", "within", "matched"].includes(key)) next.delete(key);
           replace(next);
         }}
       />
+      {!!spec.within?.length && <div className="panel flex flex-wrap items-center gap-2"><span className="meta">Selezioni grafiche:</span>{spec.within.map((s, i) => <span className="tag" key={i}>{DIMENSIONS[s.dimension]}: {s.key}</span>)}<button className="btn" onClick={() => set({ within: null, matched: null, run: spec.matched_only ? null : spec.run_id ?? null })}>Rimuovi selezioni</button></div>}
+      {spec.matched_only && <p className="warn">Perimetro: solo post classificati «sì» dal criterio salvato.</p>}
       <AnalysisChart
         spec={spec}
         controls={(result) => <SaveAnalysis kind="query" filters={filters} query={spec} suggestedTitle={result.title} />}

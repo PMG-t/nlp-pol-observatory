@@ -5,6 +5,7 @@ import { BookmarkPlus } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { stageReady, useCorpusStatus } from "@/app/providers";
 import { apiFilters } from "@/lib/analyses";
 import { send, type Schemas } from "@/lib/client";
 import type { Filters } from "@/lib/filters";
@@ -21,6 +22,8 @@ type Props = {
 /** Saves the current specification; the server recomputes and stores the result. */
 export default function SaveAnalysis({ kind, filters, measure = "topics", terms = [], query, suggestedTitle }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const { data: status } = useCorpusStatus();
+  const blocked = kind === "overview" && !stageReady(status, "comments");
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const client = useQueryClient();
@@ -36,6 +39,8 @@ export default function SaveAnalysis({ kind, filters, measure = "topics", terms 
     <>
       <button
         className="btn"
+        disabled={blocked}
+        title={blocked ? "Per salvare una panoramica attendi il caricamento delle reazioni aggregate." : undefined}
         onClick={() => {
           save.reset();
           setTitle(suggestedTitle.slice(0, 200));

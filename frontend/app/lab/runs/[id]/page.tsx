@@ -152,7 +152,7 @@ export default function Run() {
 
       {run.kind === "full" && run.status !== "running" && counts.annotated > 0 && (
         <>
-          <AnalysisChart spec={{ metric: "label_share", group_by: "party", run_id: run.id }} />
+          <AnalysisChart spec={{ metric: "label_share", matched_only: false, group_by: "party", run_id: run.id }} />
           <Link className="link" href={`/analyze?run=${run.id}&group=party`}>Altre viste, filtri e salvataggio in Analizza →</Link>
         </>
       )}

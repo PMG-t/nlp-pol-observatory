@@ -77,7 +77,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <Preferences />
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav aria-label="Navigazione principale" className={`flex shrink-0 gap-1 overflow-x-auto [scrollbar-width:none] border-b border-line px-2 py-2 md:flex-col md:border-r md:border-b-0 ${collapsed ? "md:w-14" : "md:w-52"}`}>
+        <nav aria-label="Navigazione principale" className={`flex shrink-0 gap-1 overflow-x-auto [scrollbar-width:none] border-b border-line px-2 py-2 md:sticky md:top-[50px] md:h-[calc(100vh-50px)] md:self-start md:overflow-y-auto md:flex-col md:border-r md:border-b-0 ${collapsed ? "md:w-14" : "md:w-52"}`}>
           {NAV.map(({ href, label, icon: Icon }) => {
             const current = href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/explore" && pathname.startsWith("/entities"));
             return (

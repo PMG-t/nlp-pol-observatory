@@ -103,3 +103,43 @@ def test_a_saved_query_is_reproducible_and_checks_evidence(client, engine):
     cited = client.post(f"/api/v1/analyses/{analysis['id']}/evidence", json={"post_id": unclassified}).json()
     assert cited["evidence"][0]["in_population"] is False
     assert client.post(f"/api/v1/analyses/{analysis['id']}/verify").json()["reproduced"] is True
+
+
+def test_linked_scopes_are_intersections_and_evidence_agrees(client, engine):
+    # Two distinct overlapping topics; filtering on both is AND, not the existing facet OR.
+    engine.cursor().execute("UPDATE posts SET topics = ['Politics','Labour'] WHERE id='new'")
+    engine.cursor().execute("UPDATE posts SET topics = ['Labour'] WHERE id='b1'")
+    scope = [{"dimension": "topic", "key": "Politics"}, {"dimension": "topic", "key": "Labour"}]
+    result = _query(client, group_by="party", within=scope)
+    assert result["meta"]["population"] == 1 and result["meta"]["filtered"]
+    assert _values(result) == {("Partito A", None): 1}
+    for dimension in ("profile", "month", "sentiment", "hate_label"):
+        result = _query(client, group_by=dimension, within=scope)
+        assert result["meta"]["population"] == 1 and sum(_values(result).values()) == 1
+    posts = client.post("/api/v1/query/posts", json={"spec": {"group_by": "party", "within": scope}, "selection": []}).json()
+    assert posts["total"] == 1 and posts["items"][0]["id"] == "new"
+    # An additional conflicting selection has no matches; never silently replaces the old scope.
+    assert _query(client, group_by="party", within=[*scope, {"dimension":"party", "key":"Partito B"}])["meta"]["population"] == 0
+
+
+def test_linked_lab_numerator_can_be_saved_and_evidence_verified(client):
+    spec = {"metric":"posts", "run_id":"run", "matched_only":True, "group_by":"sentiment",
+            "within":[{"dimension":"party", "key":"Partito A"}]}
+    result = _query(client, **spec)
+    assert result["meta"]["population"] == 1 and _values(result) == {("negative", None): 1}
+    evidence = client.post("/api/v1/query/posts", json={"spec":spec,"selection":[]}).json()
+    assert evidence["total"] == 1 and evidence["items"][0]["id"] == "collab-a"
+    saved = client.post("/api/v1/analyses", json={"title":"Dettaglio", "kind":"query", "query":spec})
+    assert saved.status_code == 201, saved.text
+    aid = saved.json()["id"]
+    cited = client.post(f"/api/v1/analyses/{aid}/evidence", json={"post_id":"new"}).json()
+    assert cited["evidence"][0]["in_population"] is False
+    verified=client.post(f"/api/v1/analyses/{aid}/verify").json()
+    assert verified["reproduced"] and verified["evidence"][0]["in_population"] is False
+
+
+def test_unchanged_legacy_spec_preserves_serialization(client):
+    from observatory.analytics.spec import AnalysisSpec
+    old = AnalysisSpec(group_by="party").persisted()
+    assert set(old) == {"metric", "group_by", "split_by", "filters", "run_id"}
+    assert client.post("/api/v1/query", json={"group_by":"party", "matched_only":True}).status_code == 422

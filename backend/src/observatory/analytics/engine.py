@@ -12,7 +12,7 @@ from observatory.corpus.filters import FilterSpec, compile_filter
 from observatory.corpus.text import readable
 
 MISSING = "Non indicato"
-TITLES = {"month": "Mese", "year": "Anno", "party": "Partito", "profile": "Profilo", "topic": "Tema (legacy)"}
+TITLES = {"month": "Mese", "year": "Anno", "party": "Partito", "profile": "Profilo", "topic": "Tema (legacy)", "sentiment": "Tono (legacy)", "hate_label": "Discorso d’odio (legacy)"}
 # Largest categories kept, so that a chart stays readable; the rest is declared in a warning.
 GROUP_LIMITS = {"party": 20, "profile": 20, "topic": 15}
 SERIES_LIMITS = {"line": 6, "heatmap": 12}
@@ -22,6 +22,8 @@ EXPRESSIONS = {
     "party": f"coalesce(p.party, '{MISSING}')",
     "profile": "p.profile_id",
     "topic": "unnest(list_distinct(p.topics))",
+    "sentiment": f"coalesce(p.sentiment, '{MISSING}')",
+    "hate_label": f"coalesce(p.hate_label, '{MISSING}')",
 }
 
 
@@ -37,6 +39,14 @@ class LabelSet:
     labels: dict[str, str]
 
 
+def _selection_where(where: str, params: list, selection: list[Selection]) -> tuple[str, list]:
+    clauses, values = [where], list(params)
+    for item in selection:
+        clauses.append("list_contains(p.topics, ?)" if item.dimension == "topic" else f"{EXPRESSIONS[item.dimension]} = ?")
+        values.append(item.key)
+    return " AND ".join(f"({clause})" for clause in clauses), values
+
+
 def _source(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None):
     """Cursor, FROM, WHERE and parameters of the posts the analysis is about (its denominator)."""
     cursor = engine.cursor()
@@ -46,7 +56,8 @@ def _source(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None):
         filters = filters.model_copy(update={"q": None, "topic": []})
     where, params = compile_filter(filters)
     source = "posts p"
-    if spec.metric == "label_share":
+    where, params = _selection_where(where, params, spec.within)
+    if spec.run_id:
         if labels is None:
             raise ValueError("Etichette del criterio non disponibili")
         if labels.snapshot != engine.core.revision:
@@ -59,6 +70,8 @@ def _source(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None):
             ),
         )
         source = "posts p JOIN lab_labels l ON l.post_id = p.id"
+        if spec.matched_only:
+            where += " AND l.label = 'si'"
     return cursor, source, where, params
 
 
@@ -101,7 +114,10 @@ def _categories(engine: CorpusEngine, dimension: str, totals: dict[str, int], li
         keys = sorted(totals, key=lambda key: (-totals[key], key))
         dropped = max(len(keys) - limit, 0) if limit else 0
         keys = keys[:limit]
-    names = {}
+    names = {
+        "sentiment": {"positive": "Positivo", "neutral": "Neutro", "negative": "Negativo"},
+        "hate_label": {"acceptable": "Accettabile", "inappropriate": "Inappropriato", "offensive": "Offensivo", "violent": "Violento"},
+    }.get(dimension, {})
     if dimension == "profile":
         names = dict(engine.cursor().execute("SELECT id, name FROM profiles").fetchall())
     return [{"key": key, "label": names.get(key, key), "posts": totals.get(key, 0)} for key in keys], dropped
@@ -194,18 +210,26 @@ def compute(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None = 
     small = sum(cell["small"] for cell in cells)
     if small:
         warnings.append(f"Quote calcolate su meno di {queries.SMALL_SAMPLE} post: {small}. Confronto poco affidabile.")
+    if spec.within:
+        warnings.append("Perimetro ristretto dalle selezioni grafiche: tutte le condizioni sono applicate insieme.")
+    if spec.matched_only:
+        warnings.append(f"Solo post classificati «sì» dal criterio {labels.name} v{labels.version}; classificazione esplorativa non validata.")
+    if any(d in ("sentiment", "hate_label") for d in dimensions):
+        warnings.append("Etichette legacy automatiche non validate: non sono un giudizio sul soggetto politico.")
     if "topic" in dimensions:
         warnings.append("Temi legacy non validati: un post può averne più di uno, quindi le barre non si sommano.")
 
     meta = queries.selection_meta(engine, engine.cursor(), spec.filters, population)
     meta["warnings"] = warnings + meta["warnings"]
+    if spec.within or spec.matched_only:
+        meta["filtered"] = True
     title = f"{measure} per " + " e ".join(TITLES[d].split(" (")[0].lower() for d in dimensions)
 
     def axis(dimension: str, values: list[dict]) -> dict:
         return {"dimension": dimension, "title": TITLES[dimension], "values": values}
 
     return {
-        "spec": spec.model_dump(mode="json"),
+        "spec": spec.persisted(),
         "meta": meta,
         "title": title,
         "denominator": denominator,
@@ -225,18 +249,11 @@ def point_posts(
 ) -> dict:
     """The posts counted by one bar, point or cell (for shares: the positive ones)."""
     cursor, source, where, params = _source(engine, spec, labels)
-    clauses, values = [where], list(params)
-    for item in selection:
-        if item.dimension == "topic":
-            clauses.append("list_contains(p.topics, ?)")
-        else:
-            clauses.append(f"{EXPRESSIONS[item.dimension]} = ?")
-        values.append(item.key)
+    condition, values = _selection_where(where, params, selection)
     if spec.metric.endswith("_share"):
         match, match_params = _numerator(spec)
-        clauses.append(match)
+        condition += f" AND ({match})"
         values += match_params
-    condition = " AND ".join(f"({clause})" for clause in clauses)
     total = cursor.execute(f"SELECT count(*) FROM {source} WHERE {condition}", values).fetchone()[0]
     order = "p.source_comment_count DESC NULLS LAST" if spec.metric == "comments" else "p.published_at DESC NULLS LAST"
     ids = [
@@ -261,3 +278,8 @@ def membership(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None
         [*item_params, *params],
     ).fetchone()
     return {"count": count, "hash": digest, "completeness": "exact"}
+
+
+def population_contains(engine: CorpusEngine, spec: AnalysisSpec, post_id: str, labels: LabelSet | None = None) -> bool:
+    cursor, source, where, params = _source(engine, spec, labels)
+    return bool(cursor.execute(f"SELECT count(*) FROM {source} WHERE ({where}) AND p.id = ?", [*params, post_id]).fetchone()[0])

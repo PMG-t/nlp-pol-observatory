@@ -166,8 +166,7 @@ function Analysis() {
         <h2>Evidenze citate ({analysis.evidence.length})</h2>
         {analysis.evidence.length === 0 && (
           <p className="panel">
-            Nessuna evidenza. Apri un post in{" "}
-            <Link className="link" href={`/explore?${filterParams(specFilters(analysis.spec))}`}>Esplora</Link> e scegli
+            Nessuna evidenza. {analysis.spec.kind === "query" ? (<>Riapri il perimetro in{" "}<Link className="link" href={reopenHref(analysis.spec)}>Analizza</Link>, seleziona un elemento e apri un post</>) : (<>Apri un post in{" "}<Link className="link" href={`/explore?${filterParams(specFilters(analysis.spec))}`}>Esplora</Link></>)} e scegli
             «Cita come evidenza». Cerca anche i casi che contraddicono la tua ipotesi.
           </p>
         )}

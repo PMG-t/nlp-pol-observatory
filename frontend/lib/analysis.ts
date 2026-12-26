@@ -1,10 +1,11 @@
 /* Adapts the server ChartSpec to ECharts and reads an AnalysisSpec from the URL. It never computes measures. */
 import { apiFilters } from "./analyses";
-import { columns, heatmap, horizontalBars, multiLine } from "./charts";
+import { columns, donut, heatmap, horizontalBars, multiLine, pairedBars } from "./charts";
 import type { Schemas } from "./client";
 import { readFilters } from "./filters";
 import { fmt } from "./format";
-import { partyColor, type Theme } from "./palette";
+import type { VisualStyle } from "./visual-selection";
+import { partyColor, SENTIMENT, type Theme } from "./palette";
 
 export type Spec = Schemas["AnalysisSpec"];
 type Result = Schemas["AnalysisResult"];
@@ -12,19 +13,27 @@ type Dimension = Spec["group_by"];
 export type Selected = Schemas["Selection"][];
 
 export const DIMENSIONS: Record<Dimension, string> = {
-  month: "Mese", year: "Anno", party: "Partito", profile: "Profilo", topic: "Tema (legacy)",
+  month: "Mese", year: "Anno", party: "Partito", profile: "Profilo", topic: "Tema (legacy)", sentiment: "Tono (legacy)", hate_label: "Discorso d’odio (legacy)",
 };
 const SERIES_COLORS = ["#b52031", "#285b94", "#246c4d", "#875500", "#7b3fa3", "#0f7383"];
 
 export function readSpec(search: { get(k: string): string | null; getAll(k: string): string[] }): Spec {
   const run = search.get("run");
   const metric = search.get("metric");
+  const matched = search.get("matched") === "1" && !!run;
+  const within = search.getAll("within").flatMap(value => {
+    const split = value.indexOf(":");
+    const dimension = value.slice(0, split) as Dimension;
+    return split > 0 && Object.hasOwn(DIMENSIONS, dimension) && value.slice(split+1) ? [{ dimension, key: value.slice(split+1) }] : [];
+  }).slice(0, 12);
   return {
-    metric: run ? "label_share" : metric === "comments" || metric === "match_share" ? metric : "posts",
+    metric: run && !matched ? "label_share" : metric === "comments" || metric === "match_share" ? metric : "posts",
     group_by: (search.get("group") as Dimension | null) ?? "party",
     split_by: (search.get("split") as Dimension | null) ?? null,
     filters: apiFilters(readFilters(search)),
     run_id: run,
+    within,
+    matched_only: matched,
   };
 }
 
@@ -57,7 +66,16 @@ export type Drawing = {
   point: (event: { dataIndex: number; seriesIndex: number; value: unknown }) => Selected | null;
 };
 
-export function draw(result: Result, theme: Theme): Drawing {
+export function visualStyles(result: Result): VisualStyle[] {
+  const { chart, cells, meta } = result;
+  if (chart.kind === "heatmap" && (chart.series?.values.length ?? 0) <= 6 && chart.x.values.length <= 15) return ["auto", "grouped"];
+  if (chart.kind !== "bar") return ["auto"];
+  if (["month", "year"].includes(chart.x.dimension)) return ["auto", "line", "area"];
+  // Donut only for mutually exclusive complete post counts, never overlapping topics or shares.
+  return result.spec.metric === "posts" && chart.x.dimension !== "topic" && cells.reduce((n, c) => n + c.count, 0) === meta.population && chart.x.values.length <= 15 ? ["auto", "donut"] : ["auto"];
+}
+
+export function draw(result: Result, theme: Theme, style: VisualStyle = "auto"): Drawing {
   const { chart, cells } = result;
   const format = formatter(result);
   const share = chart.y.format === "percent";
@@ -70,10 +88,11 @@ export function draw(result: Result, theme: Theme): Drawing {
     share ? `${categoryLabel(dimension, category)}${small ? " *" : ""} (n=${fmt.int(category.posts)})` : categoryLabel(dimension, category);
   const small = (key: string) => cells.some((cell) => cell.x === key && cell.small);
   const color = (dimension: Dimension, key: string, index: number) =>
-    dimension === "party" ? partyColor(key, theme) : SERIES_COLORS[index % SERIES_COLORS.length];
+    dimension === "party" ? partyColor(key, theme) : dimension === "sentiment" && Object.hasOwn(SENTIMENT,key) ? SENTIMENT[key as keyof typeof SENTIMENT][theme] : SERIES_COLORS[index % SERIES_COLORS.length];
 
   if (chart.kind === "heatmap") {
     const rows = x.map((category) => labelled(chart.x.dimension, category, small(category.key)));
+    if (style === "grouped") return { height: Math.max(240, x.length * (20 + series.length * 12)), minWidth: 420, build: pairedBars(rows, series.map((s,i)=>({name:s.label,values:x.map(r=>value(r.key,s.key)),color:color(chart.series!.dimension,s.key,i)})),format), point: event=>x[event.dataIndex] && series[event.seriesIndex] ? pointName(result,x[event.dataIndex].key,series[event.seriesIndex].key) : null };
     const data: [number, number, number][] = [];
     x.forEach((row, r) => series.forEach((column, c) => {
       const found = value(row.key, column.key);
@@ -85,7 +104,7 @@ export function draw(result: Result, theme: Theme): Drawing {
       build: heatmap(rows, series.map((s) => categoryLabel(chart.series!.dimension, s)), data, format),
       point: (event) => {
         const [column, row] = event.value as [number, number];
-        return pointName(result, x[row].key, series[column].key);
+        return x[row] && series[column] ? pointName(result, x[row].key, series[column].key) : null;
       },
     };
   }
@@ -101,21 +120,23 @@ export function draw(result: Result, theme: Theme): Drawing {
         })),
         format,
       ),
-      point: (event) => pointName(result, x[event.dataIndex].key, series[event.seriesIndex].key),
+      point: (event) => x[event.dataIndex] && series[event.seriesIndex] ? pointName(result, x[event.dataIndex].key, series[event.seriesIndex].key) : null,
     };
   }
-  const point: Drawing["point"] = (event) => pointName(result, x[event.dataIndex].key, null);
+  const point: Drawing["point"] = (event) => x[event.dataIndex] ? pointName(result, x[event.dataIndex].key, null) : null;
   const values = x.map((category) => value(category.key, null));
   if (chart.x.dimension === "month" || chart.x.dimension === "year") {
     const labels = x.map((category) => categoryLabel(chart.x.dimension, category));
+    if (style === "line" || style === "area") return { height: 260, build: multiLine(labels, [{ name: result.chart.y.title, color: "#b52031", values }], format, style === "area"), point };
     return { height: 260, build: columns(labels, values, format, format, x.length > 24), point };
   }
   const labels = x.map((category) => labelled(chart.x.dimension, category, small(category.key)));
+  if (style === "donut" && visualStyles(result).includes("donut")) return { height: 290, build: donut(labels, values.map(v => v ?? 0), (i) => color(chart.x.dimension, x[i].key, i)), point };
   const byLabel = new Map(labels.map((label, i) => [label, x[i].key]));
-  const colorFor = chart.x.dimension === "party" ? (label: string) => partyColor(byLabel.get(label)!, theme) : undefined;
+  const colorFor = ["party", "sentiment"].includes(chart.x.dimension) ? (label: string) => color(chart.x.dimension, byLabel.get(label)!, labels.indexOf(label)) : undefined;
   return {
     height: Math.max(180, x.length * 28),
-    build: horizontalBars(labels, values.map((v) => v ?? 0), format, colorFor, 230),
+    build: horizontalBars(labels, values, format, colorFor, 230),
     point,
   };
 }

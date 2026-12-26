@@ -36,7 +36,7 @@ def build_spec(
         "filters": filters.model_dump(mode="json"),
     }
     if query is not None:
-        spec["query"] = query.model_dump(mode="json")
+        spec["query"] = query.persisted()
     if kind == "compare":
         spec["measure"] = measure
         spec["terms"] = [term.strip() for term in terms if term.strip()] if measure == "terms" else []
@@ -93,9 +93,8 @@ def cite(engine: CorpusEngine, spec: dict, post_id: str, labels: analytics.Label
     post = _current_post(engine, post_id, FilterSpec(**spec["filters"]))
     if post is None:
         return None
-    if labels is not None:
-        # A share is computed only on classified posts.
-        post["in_population"] = post["in_population"] and post["post_id"] in labels.labels
+    if spec["kind"] == "query":
+        post["in_population"] = analytics.population_contains(engine, AnalysisSpec(**spec["query"]), post["post_id"], labels)
     return {**post, "snapshot_core": engine.core.revision}
 
 
@@ -124,8 +123,7 @@ def verify(engine: CorpusEngine, analysis: dict, labels: analytics.LabelSet | No
                 "evidence_id": item["id"],
                 "found": post is not None,
                 "text_unchanged": post is not None and post["content_hash"] == item["content_hash"],
-                "in_population": post is not None and post["in_population"]
-                and (labels is None or post["post_id"] in labels.labels),
+                "in_population": post is not None and (analytics.population_contains(engine, AnalysisSpec(**analysis["spec"]["query"]), post["post_id"], labels) if analysis["spec"]["kind"] == "query" else post["in_population"]),
             }
         )
     return {

@@ -8,7 +8,7 @@ import { fmt } from "./format";
 import { SENTIMENT } from "./palette";
 
 export const ROLE = { supports: "Sostiene", contests: "Contraddice", context: "Contesto" } as const;
-const DIMENSION_NAMES: Record<string, string> = { month: "mese", year: "anno", party: "partito", profile: "profilo", topic: "tema" };
+const DIMENSION_NAMES: Record<string, string> = { month: "mese", year: "anno", party: "partito", profile: "profilo", topic: "tema", sentiment: "tono (legacy)", hate_label: "discorso d’odio (legacy)" };
 
 export function useAnalyses(enabled = true) {
   return useQuery({
@@ -55,6 +55,8 @@ export function describeSpec(spec: Schemas["AnalysisSummary"]["spec"]): string[]
     };
     const groups = [query.group_by, query.split_by].filter(Boolean).map((d) => DIMENSION_NAMES[d as string]);
     parts.push(`${measure[query.metric ?? "posts"]} per ${groups.join(" e ")}`);
+    for (const point of query.within ?? []) parts.push(`${DIMENSION_NAMES[point.dimension]}: ${point.key}`);
+    if (query.matched_only) parts.push("Solo classificati sì");
   }
   if (spec.kind === "compare") {
     parts.push(spec.measure === "terms" ? `Confronto sui criteri: ${(spec.terms as string[]).join(", ")}` : "Confronto sui temi (legacy)");
@@ -77,7 +79,9 @@ export function reopenHref(spec: Schemas["AnalysisSummary"]["spec"]): string {
     params.set("group", query.group_by);
     if (query.split_by) params.set("split", query.split_by);
     if (query.run_id) params.set("run", query.run_id);
-    else if (query.metric && query.metric !== "posts") params.set("metric", query.metric);
+    if (query.metric && query.metric !== "posts" && query.metric !== "label_share") params.set("metric", query.metric);
+    if (query.matched_only) params.set("matched", "1");
+    for (const point of query.within ?? []) params.append("within", `${point.dimension}:${point.key}`);
     return `/analyze?${params}`;
   }
   if (spec.kind !== "compare") return `/explore?${params}`;

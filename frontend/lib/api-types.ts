@@ -715,12 +715,19 @@ export interface components {
              * Group By
              * @enum {string}
              */
-            group_by: "month" | "year" | "party" | "profile" | "topic";
+            group_by: "month" | "year" | "party" | "profile" | "topic" | "sentiment" | "hate_label";
             /** Split By */
-            split_by?: ("month" | "year" | "party" | "profile" | "topic") | null;
+            split_by?: ("month" | "year" | "party" | "profile" | "topic" | "sentiment" | "hate_label") | null;
             filters?: components["schemas"]["FilterSpec"];
             /** Run Id */
             run_id?: string | null;
+            /** Within */
+            within?: components["schemas"]["Selection"][];
+            /**
+             * Matched Only
+             * @default false
+             */
+            matched_only: boolean;
         };
         /** AnalysisSummary */
         AnalysisSummary: {
@@ -805,7 +812,7 @@ export interface components {
              * Dimension
              * @enum {string}
              */
-            dimension: "month" | "year" | "party" | "profile" | "topic";
+            dimension: "month" | "year" | "party" | "profile" | "topic" | "sentiment" | "hate_label";
             /** Title */
             title: string;
             /** Values */
@@ -1785,7 +1792,7 @@ export interface components {
              * Dimension
              * @enum {string}
              */
-            dimension: "month" | "year" | "party" | "profile" | "topic";
+            dimension: "month" | "year" | "party" | "profile" | "topic" | "sentiment" | "hate_label";
             /** Key */
             key: string;
         };

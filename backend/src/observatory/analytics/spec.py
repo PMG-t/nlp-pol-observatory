@@ -6,8 +6,13 @@ from pydantic import BaseModel, Field, model_validator
 
 from observatory.corpus.filters import FilterSpec
 
-Dimension = Literal["month", "year", "party", "profile", "topic"]
+Dimension = Literal["month", "year", "party", "profile", "topic", "sentiment", "hate_label"]
 TIME_DIMENSIONS = ("month", "year")
+
+
+class Selection(BaseModel):
+    dimension: Dimension
+    key: str = Field(max_length=200)
 
 
 class AnalysisSpec(BaseModel):
@@ -21,6 +26,16 @@ class AnalysisSpec(BaseModel):
     # Lab run whose labels are measured (label_share only).
     run_id: str | None = Field(default=None, max_length=36)
 
+    # Exact AND constraints inherited from graphical drill-downs. Unlike topic filters (OR),
+    # successive topic selections require each selected topic.
+    within: list[Selection] = Field(default_factory=list, max_length=12)
+    # Retain only positive annotations when inspecting the numerator of a lab share.
+    matched_only: bool = False
+
+    def persisted(self) -> dict:
+        """Keep the old serialized shape for unchanged specs (frozen result hashes)."""
+        return self.model_dump(mode="json", exclude={k for k, omit in (("within", not self.within), ("matched_only", not self.matched_only)) if omit})
+
     @model_validator(mode="after")
     def check_combination(self) -> "AnalysisSpec":
         if self.split_by == self.group_by:
@@ -29,8 +44,10 @@ class AnalysisSpec(BaseModel):
             raise ValueError("I profili sono troppi per una suddivisione: usali come raggruppamento")
         if {self.group_by, self.split_by} == {"month", "year"}:
             raise ValueError("Scegli mese oppure anno, non entrambi")
-        if (self.metric == "label_share") != bool(self.run_id):
+        if (self.metric == "label_share" or self.matched_only) != bool(self.run_id):
             raise ValueError("Le quote di un criterio richiedono un'esecuzione del Laboratorio, le altre misure no")
+        if self.matched_only and self.metric not in ("posts", "comments"):
+            raise ValueError("Il dettaglio delle annotazioni richiede una misura di conteggio")
         if self.metric == "match_share":
             if not (self.filters.terms() or self.filters.topic):
                 raise ValueError("Per una quota indica le parole da cercare o un tema")
@@ -76,13 +93,8 @@ class Cell(BaseModel):
     small: bool
 
 
-class Selection(BaseModel):
-    dimension: Dimension
-    key: str = Field(max_length=200)
-
-
 class PointQuery(BaseModel):
     spec: AnalysisSpec
-    selection: list[Selection] = Field(min_length=1, max_length=2)
+    selection: list[Selection] = Field(max_length=2)
     page: int = Field(default=1, ge=1)
     size: int = Field(default=20, ge=1, le=50)

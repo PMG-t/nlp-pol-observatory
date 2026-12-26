@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense, useCallback, useMemo } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 
 import { useData } from "@/app/providers";
-import Chart from "@/components/Chart";
-import ChartFrame from "@/components/ChartFrame";
+import VisualBoard from "@/components/VisualBoard";
+import { corpusSpec, pageFilter } from "@/lib/visual-selection";
 import DatasetExplorer from "@/components/DatasetExplorer";
 import FilterBar from "@/components/FilterBar";
 import PostList from "@/components/PostList";
@@ -12,10 +12,9 @@ import PostPanel from "@/components/PostPanel";
 import ProfileTable from "@/components/ProfileTable";
 import SaveAnalysis from "@/components/SaveAnalysis";
 import SemanticSearch from "@/components/SemanticSearch";
-import { timeline } from "@/lib/charts";
 import type { Schemas } from "@/lib/client";
 import { filterParams, hasFilters } from "@/lib/filters";
-import { fmt, monthBounds } from "@/lib/format";
+import { fmt } from "@/lib/format";
 import { useUrlState } from "@/lib/url-state";
 
 const TABS = [
@@ -25,32 +24,13 @@ const TABS = [
 ];
 const PAGE_SIZE = 20;
 
-function SelectionTimeline({ onMonth }: { onMonth: (month: string) => void }) {
-  const { filters } = useUrlState();
-  const params = useMemo(() => filterParams(filters), [filters]);
-  const { data } = useData<Schemas["Overview"]>("/overview", params);
-  const months = useMemo(() => data?.timeline.map((t) => t.month) ?? [], [data]);
-  const option = useMemo(() => timeline(months, data?.timeline.map((t) => t.posts) ?? [], false), [months, data]);
-  if (!data || !data.totals.posts) return null;
-  return (
-    <ChartFrame
-      title="Distribuzione della selezione nel tempo"
-      context={`${fmt.int(data.totals.posts)} post · ${data.parties.slice(0, 3).map((p) => `${p.party} ${fmt.pct(p.share)}`).join(" · ")}`}
-      method="Post che soddisfano tutti i filtri, per mese. Seleziona una barra per restringere il periodo."
-      meta={data.meta}
-      table={{ columns: ["Mese", "Post"], rows: data.timeline.map((t) => [fmt.month(t.month), t.posts]) }}
-    >
-      <Chart height={150} label="Post selezionati per mese" build={option} onSelect={(e) => onMonth(months[e.dataIndex])} />
-    </ChartFrame>
-  );
-}
-
 function Posts() {
   const { filters, search, setFilters, setParam, replace } = useUrlState();
   const sort = search.get("sort") ?? "recent";
   const page = Math.max(1, Number(search.get("page") ?? 1) || 1);
   const selected = search.get("post");
   const meaning = search.get("mode") === "meaning";
+  const [visual, setVisual] = useState(false);
   const params = useMemo(() => {
     const next = filterParams(filters);
     next.set("sort", sort);
@@ -84,7 +64,10 @@ function Posts() {
           {!data && !error && <p className="meta" role="status">Ricerca in corso…</p>}
           {data && (
             <>
-              {hasFilters(filters) && <SelectionTimeline onMonth={(m) => setFilters(monthBounds(m))} />}
+              <div><button className="btn" aria-expanded={visual} onClick={() => setVisual(!visual)}>{visual ? "Mostra solo il grafico temporale" : "Esplora visivamente la selezione"}</button></div>
+              {(visual || hasFilters(filters)) && <VisualBoard root={corpusSpec(filters)} title="Grafici della ricerca" charts={visual ? [{dimension:"month"},{dimension:"party"},{dimension:"topic"},{dimension:"sentiment"}] : [{dimension:"month"}]} onApply={points => {
+                const next=pageFilter(filters, points.flatMap(p=>p.selection)); if (!next) return false; setFilters(next); return true;
+              }} />}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="num" role="status">
                   <strong>{fmt.int(data.total)}</strong> post{data.meta.filtered && ` su ${fmt.int(data.meta.corpus_population)} (${fmt.pct(data.total / data.meta.corpus_population)})`}

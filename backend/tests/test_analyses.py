@@ -62,3 +62,13 @@ def test_database_outage_does_not_stop_exploration(engine):
         response = client.get("/api/v1/analyses")
         assert response.status_code == 503 and response.json()["code"] == "database_unavailable"
         assert client.get("/api/v1/overview").status_code == 200
+
+
+def test_chart_can_be_saved_and_verified_before_collected_reactions(engine, database):
+    engine.stages["comments"].state = "error"
+    engine.error = "Reazioni non disponibili"
+    with TestClient(create_app(engine, database)) as client:
+        saved = _save(client, kind="query", query={"group_by":"party", "within":[{"dimension":"party", "key":"Partito A"}]})
+        assert saved["population"] == 2
+        assert client.post(f"/api/v1/analyses/{saved['id']}/verify").json()["reproduced"]
+        assert client.post("/api/v1/analyses", json={"title":"Completa", "kind":"overview"}).status_code == 503
