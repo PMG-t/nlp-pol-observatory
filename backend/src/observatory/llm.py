@@ -15,6 +15,11 @@ class Completion:
     output_tokens: int
     cached_tokens: int = 0
     cache_write_tokens: int = 0
+    status: str | None = None
+    incomplete_reason: str | None = None
+    refused: bool = False
+    tool_calls: tuple[tuple[str, str], ...] = ()
+    output_types: tuple[str, ...] = ()
 
 
 @dataclass
@@ -54,6 +59,22 @@ class OpenAIStructured:
     def complete(
         self, instructions: str, payload: str, max_output_tokens: int, name: str, schema: dict, effort: str = "none"
     ) -> Completion:
+        return self._request(
+            instructions, payload, max_output_tokens, effort,
+            text={"format": {"type": "json_schema", "name": name, "schema": schema, "strict": True}},
+        )
+
+    def call_tool(
+        self, instructions: str, payload: str, max_output_tokens: int, tools: list[dict],
+        effort: str = "low",
+    ) -> Completion:
+        """Native Responses API function calls, not text-formatted tool commands."""
+        return self._request(
+            instructions, payload, max_output_tokens, effort,
+            tools=tools, tool_choice="required", parallel_tool_calls=False,
+        )
+
+    def _request(self, instructions, payload, max_output_tokens, effort, **options) -> Completion:
         try:
             response = self._client.responses.create(
                 model=self.model,
@@ -62,7 +83,7 @@ class OpenAIStructured:
                 reasoning={"effort": effort},
                 max_output_tokens=max_output_tokens,
                 store=False,
-                text={"format": {"type": "json_schema", "name": name, "schema": schema, "strict": True}},
+                **options,
             )
         except openai.RateLimitError as exc:
             if exc.code == "insufficient_quota":
@@ -76,11 +97,29 @@ class OpenAIStructured:
                 raise Refused("OpenAI ha bloccato la richiesta per le proprie regole d'uso.") from exc
             raise NotBilled(f"OpenAI ha rifiutato la richiesta ({exc.status_code}): {exc.message[:200]}") from exc
         usage = response.usage
+        if usage is None:
+            # A response without usage does not establish a safe billing outcome.
+            raise Uncertain("Risposta OpenAI senza dati di consumo")
         details = usage.input_tokens_details
+        output = getattr(response, "output", None) or []
+        refused = any(
+            getattr(part, "type", None) == "refusal"
+            for item in output
+            if getattr(item, "type", None) == "message"
+            for part in (getattr(item, "content", None) or [])
+        )
         return Completion(
-            text=response.output_text,
+            text=response.output_text or "",
             input_tokens=usage.input_tokens,
             output_tokens=usage.output_tokens,
             cached_tokens=getattr(details, "cached_tokens", 0) or 0,
             cache_write_tokens=getattr(details, "cache_write_tokens", 0) or 0,
+            status=getattr(response, "status", None),
+            incomplete_reason=getattr(getattr(response, "incomplete_details", None), "reason", None),
+            refused=refused,
+            tool_calls=tuple(
+                (getattr(item, "name", "") or "", getattr(item, "arguments", "") or "")
+                for item in output if getattr(item, "type", None) == "function_call"
+            ),
+            output_types=tuple(getattr(item, "type", "unknown") for item in output),
         )

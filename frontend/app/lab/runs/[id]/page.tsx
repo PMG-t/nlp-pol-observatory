@@ -115,7 +115,7 @@ export default function Run() {
       <h1>{run.criterion.name}</h1>
       <p className="meta">
         {run.kind === "sample" ? "Prova su campione" : "Ambito intero"} · versione {run.version_number} ·{" "}
-        {describeSpec({ kind: "overview", filters: run.scope }).join(" · ")} · {run.model} · snapshot {run.snapshot.slice(0, 7)}
+        {((run.scope.investigation as {title?:string;posts?:number}|undefined)?.title ?? describeSpec({ kind: "overview", filters: run.scope }).join(" · "))} · {run.model} · snapshot {run.snapshot.slice(0, 7)}
       </p>
       <p className="warn">Risultati esplorativi, non validati: l&apos;etichetta è attribuita da un modello sul solo testo del post.</p>
 

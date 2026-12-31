@@ -150,3 +150,28 @@ def test_wilson_interval():
     low, high = wilson(2, 100)
     assert 0.005 < low < 0.02 < high < 0.08
     assert wilson(0, 0) is None
+
+
+def test_canvas_lab_exact_scope_and_confirmation(make_lab):
+    classifier = FakeClassifier()
+    client, lab = make_lab(classifier)
+    version = _create(client)
+    nodes = [{"id":"root","title":"Corpus","operation":{"kind":"source"}},
+             {"id":"selected","title":"Un post","parents":["root"],
+              "operation":{"kind":"filter","facets":[{"dimension":"post","values":["new"]}]}}]
+    payload = {"nodes":nodes,"target":"selected","version_id":version}
+    estimate = client.post("/api/v1/investigation/lab/estimate",json=payload)
+    assert estimate.status_code==200,estimate.text
+    data=estimate.json()
+    assert data["eligible"]==1
+    assert client.post("/api/v1/investigation/lab/start",json={**payload,"confirmation":"wrong"}).status_code==422
+    started=client.post("/api/v1/investigation/lab/start",json={**payload,"confirmation":data["confirmation"]})
+    assert started.status_code==200,started.text
+    run=started.json()["id"]
+    lab.wait(run)
+    assert lab.label_set(run).selection_name=="Canvas · Un post"
+    assert set(lab.label_set(run).labels)=={"new"}
+    annotated={"id":"annotation","parents":["root"],"operation":{"kind":"lab","run_id":run}}
+    result=client.post("/api/v1/investigation/evaluate",json={"nodes":[*nodes,annotated],"target":"annotation"})
+    assert result.status_code==200,result.text
+    assert next(r for r in result.json()["rows"] if r["key"]=="unknown")["posts"]==3

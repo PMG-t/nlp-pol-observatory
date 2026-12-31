@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { Suspense, useCallback, useMemo } from "react";
 
 import { useData } from "@/app/providers";
 import Chart from "@/components/Chart";
@@ -11,9 +11,7 @@ import { PeriodPresets } from "@/components/FilterBar";
 import PostList, { Party } from "@/components/PostList";
 import PostPanel from "@/components/PostPanel";
 import Reactions from "@/components/Reactions";
-import VisualBoard from "@/components/VisualBoard";
-import VisualDetails from "@/components/VisualDetails";
-import { corpusSpec, pageFilter, type VisualPoint } from "@/lib/visual-selection";
+import { pageFilter, type VisualPoint } from "@/lib/visual-selection";
 import { pairedBars, timeline } from "@/lib/charts";
 import type { Schemas } from "@/lib/client";
 import { filterParams, readFilters } from "@/lib/filters";
@@ -22,21 +20,22 @@ import { useUrlState } from "@/lib/url-state";
 
 function Entity() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { filters, search, setFilters, setParam } = useUrlState();
   const selected = search.get("post");
-  const [focus, setFocus] = useState<{ key: string; point: VisualPoint } | null>(null);
   const base = { ...readFilters(new URLSearchParams()), date_from: filters.date_from, date_to: filters.date_to, profile: [id] };
-  const root = corpusSpec(base);
-  const scopeKey = `${id}:${filters.date_from}:${filters.date_to}`;
-  const picked = focus?.key === scopeKey ? focus.point : null;
-  const select = (point: VisualPoint) => setFocus({ key: scopeKey, point });
-  const apply = (points: VisualPoint[]) => {
-    const selection = points.flatMap(p=>p.selection);
-    if (selection.some(p=>!["month","year"].includes(p.dimension))) return false;
-    const next=pageFilter(base,selection); if (!next) return false; setFilters({ date_from: next.date_from,date_to:next.date_to }); setFocus(null); return true;
+  const select = (point: VisualPoint) => {
+    if (isPlaceholderData) return;
+    const next=pageFilter(base,point.selection);
+    if (!next) return;
+    if (point.selection.every(s=>s.dimension==="month"||s.dimension==="year")) {
+      setFilters({date_from:next.date_from,date_to:next.date_to});
+    } else {
+      router.push(`/?${filterParams(next)}`);
+    }
   };
   const params = useMemo(() => filterParams({ date_from: filters.date_from, date_to: filters.date_to }), [filters.date_from, filters.date_to]);
-  const { data, error } = useData<Schemas["ProfileDetail"]>(`/profiles/${encodeURIComponent(id)}`, params);
+  const { data, error, isPlaceholderData } = useData<Schemas["ProfileDetail"]>(`/profiles/${encodeURIComponent(id)}`, params);
   const close = useCallback(() => setParam("post", null), [setParam]);
 
   const months = useMemo(() => data?.timeline.map((t) => t.month) ?? [], [data]);
@@ -72,7 +71,8 @@ function Entity() {
         {filters.date_from && !(filters.date_from === "2025-01-01" && filters.date_to === "2025-12-31") && (
           <span className="meta">Periodo: {fmt.date(filters.date_from)} – {fmt.date(filters.date_to)}</span>
         )}
-        <Link className="btn btn-primary" href={explore}>Esplora i post</Link>
+        <Link className="btn btn-primary" href={`/?${filterParams(base)}`}>Mappa semantica del profilo</Link>
+        <Link className="btn" href={explore}>Esplora i post</Link>
       </div>
       {data.meta.warnings.map((w) => <p key={w} className="warn">{w}</p>)}
       <p className="num">
@@ -106,8 +106,6 @@ function Entity() {
               <Reactions reactions={data.reactions} />
             </section>
           </div>
-          {picked && <VisualDetails key={JSON.stringify(picked)} root={root} initial={picked} onApply={apply} onClose={()=>setFocus(null)} />}
-          <VisualBoard root={root} title="Attività e linguaggio del profilo" charts={[{dimension:"month",metric:"comments"},{dimension:"sentiment"},{dimension:"hate_label"}]} onPoint={select} />
           <div className="grid gap-3 xl:grid-cols-2">
             <section className="stack">
               <h2>Più commentati</h2>

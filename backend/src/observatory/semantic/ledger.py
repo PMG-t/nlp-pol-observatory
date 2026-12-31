@@ -1,6 +1,7 @@
 """Server-side spending cap. Every request is recorded before it is sent."""
 
 import uuid
+from threading import RLock
 from datetime import datetime, timezone
 
 import sqlalchemy as sa
@@ -17,6 +18,9 @@ usage = sa.table(
     sa.column("cost_usd"),
     sa.column("status"),
 )
+
+
+_reservation_lock = RLock()  # local monolith: serialize check + reservation across services
 
 
 class BudgetExceeded(RuntimeError):
@@ -52,6 +56,10 @@ class Ledger:
             return float(connection.execute(query).scalar_one())
 
     def reserve(self, purpose: str, space_id: str, estimated_tokens: int, cost: float | None = None) -> str:
+        with _reservation_lock:
+            return self._reserve(purpose, space_id, estimated_tokens, cost)
+
+    def _reserve(self, purpose, space_id, estimated_tokens, cost):
         estimate = self.cost(estimated_tokens) if cost is None else cost
         spent = self.spent()
         if spent + estimate > self.budget_usd:

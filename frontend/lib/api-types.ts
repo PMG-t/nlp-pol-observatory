@@ -4,6 +4,244 @@
  */
 
 export interface paths {
+    "/api/v1/investigation/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate */
+        post: operations["evaluate_api_v1_investigation_evaluate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/investigation/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search */
+        post: operations["search_api_v1_investigation_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/investigation/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask */
+        post: operations["ask_api_v1_investigation_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/investigation/lab/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lab Estimate */
+        post: operations["lab_estimate_api_v1_investigation_lab_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/investigation/lab/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lab Start */
+        post: operations["lab_start_api_v1_investigation_lab_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/concepts/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_v1_concepts_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/concepts/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_v1_concepts_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/concepts/comment-saliency/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comment Status */
+        get: operations["comment_status_api_v1_concepts_comment_saliency_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/concepts/comment-saliency/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comment Start */
+        post: operations["comment_start_api_v1_concepts_comment_saliency_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/concepts/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search */
+        post: operations["search_api_v1_concepts_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/concepts/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Query */
+        post: operations["query_api_v1_concepts_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/semantic/atlas/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_v1_semantic_atlas_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/semantic/atlas/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_v1_semantic_atlas_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/semantic/atlas/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Query */
+        post: operations["query_api_v1_semantic_atlas_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -777,6 +1015,20 @@ export interface components {
             /** Budget Usd */
             budget_usd: number;
         };
+        /** Anchor */
+        Anchor: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "keyphrase" | "sentence";
+            /** Text */
+            text: string;
+            /** Post Id */
+            post_id: string;
+        };
         /** Answer */
         Answer: {
             /** Model */
@@ -805,6 +1057,270 @@ export interface components {
             comment_missing: string | null;
             /** Cost Usd */
             cost_usd: number;
+        };
+        /** AtlasCluster */
+        AtlasCluster: {
+            /** Id */
+            id: number;
+            /** Count */
+            count: number;
+            /** Keywords */
+            keywords: string[];
+            /** Label */
+            label: string;
+            /** Representative */
+            representative: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** AtlasConstraint */
+        AtlasConstraint: {
+            /**
+             * Layer
+             * @enum {string}
+             */
+            layer: "caption_sample" | "caption_full" | "sentences" | "keyphrases" | "comments" | "comment_keyphrases";
+            /** Cluster */
+            cluster?: number | null;
+            /** Subcluster */
+            subcluster?: number | null;
+            /** Rectangle */
+            rectangle?: number[] | null;
+        };
+        /** AtlasEvidence */
+        AtlasEvidence: {
+            /** Id */
+            id: string;
+            /** Profile Id */
+            profile_id: string | null;
+            /** Name */
+            name: string;
+            /** Handle */
+            handle: string;
+            /** Party */
+            party: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Snippet */
+            snippet: components["schemas"]["Segment"][];
+            /** Topics */
+            topics: string[];
+            /** Sentiment */
+            sentiment: string | null;
+            /** Comments */
+            comments: number | null;
+            /** Uri */
+            uri: string;
+            /** Collaboration */
+            collaboration: boolean;
+            /** Observations */
+            observations: number;
+            /** Similarity */
+            similarity?: number | null;
+        };
+        /** AtlasFlow */
+        AtlasFlow: {
+            /** Party */
+            party: string;
+            /** Cluster */
+            cluster: number;
+            /** Count */
+            count: number;
+        };
+        /** AtlasLink */
+        AtlasLink: {
+            /** Source */
+            source: number;
+            /** Target */
+            target: number;
+            /** Similarity */
+            similarity: number;
+        };
+        /** AtlasMonth */
+        AtlasMonth: {
+            /** Month */
+            month: string;
+            /** Cluster */
+            cluster: number;
+            /** Count */
+            count: number;
+        };
+        /** AtlasParty */
+        AtlasParty: {
+            /** Party */
+            party: string;
+            /** Count */
+            count: number;
+        };
+        /** AtlasPoint */
+        AtlasPoint: {
+            /** Id */
+            id: string;
+            /** Party */
+            party: string;
+            /** Profile Id */
+            profile_id: string | null;
+            /** Name */
+            name: string;
+            /** Date */
+            date: string | null;
+            /** Cluster */
+            cluster: number;
+            /** Subcluster */
+            subcluster: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** AtlasProfile */
+        AtlasProfile: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Party */
+            party: string;
+            /** Count */
+            count: number;
+        };
+        /** AtlasQuery */
+        AtlasQuery: {
+            /**
+             * Layer
+             * @default caption_sample
+             * @enum {string}
+             */
+            layer: "caption_sample" | "caption_full" | "sentences" | "keyphrases" | "comments" | "comment_keyphrases";
+            /** Subcluster */
+            subcluster?: number | null;
+            /** Rectangle */
+            rectangle?: number[] | null;
+            /** Constraints */
+            constraints?: components["schemas"]["AtlasConstraint"][];
+            filters?: components["schemas"]["FilterSpec"];
+            /** Cluster */
+            cluster?: number | null;
+            /** Region */
+            region?: string[] | null;
+            /** Focus */
+            focus?: string | null;
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+        };
+        /** AtlasResult */
+        AtlasResult: {
+            /**
+             * Layer
+             * @enum {string}
+             */
+            layer: "caption_sample" | "caption_full" | "sentences" | "keyphrases" | "comments" | "comment_keyphrases";
+            /** Source Rows */
+            source_rows: number;
+            /** Other Space Rows */
+            other_space_rows: number;
+            /** Subclusters */
+            subclusters: components["schemas"]["AtlasSubcluster"][];
+            /** Parties */
+            parties: components["schemas"]["AtlasParty"][];
+            /** Profiles */
+            profiles: components["schemas"]["AtlasProfile"][];
+            /** Flows */
+            flows: components["schemas"]["AtlasFlow"][];
+            /** Months */
+            months: components["schemas"]["AtlasMonth"][];
+            /** Similarities */
+            similarities: components["schemas"]["AtlasSimilarity"][];
+            /** Profile Similarities */
+            profile_similarities: components["schemas"]["AtlasSimilarity"][];
+            /** Atlas Id */
+            atlas_id: string;
+            /** Model */
+            model: string;
+            /** Dataset Version */
+            dataset_version: string;
+            /** Dimensions */
+            dimensions: number;
+            /** Snapshot */
+            snapshot: string;
+            /** Embedding Snapshot */
+            embedding_snapshot: string;
+            /** Candidate Count */
+            candidate_count: number;
+            /** Method */
+            method: string;
+            /** Seed */
+            seed: number;
+            /** Population */
+            population: number;
+            /** Atlas Count */
+            atlas_count: number;
+            /** Matched Count */
+            matched_count: number;
+            /** Selected Count */
+            selected_count: number;
+            /** Bounds */
+            bounds: number[];
+            /** Points */
+            points: components["schemas"]["AtlasPoint"][];
+            /** Clusters */
+            clusters: components["schemas"]["AtlasCluster"][];
+            /** Links */
+            links: components["schemas"]["AtlasLink"][];
+            /** Evidence */
+            evidence: components["schemas"]["AtlasEvidence"][];
+            /** Evidence Total */
+            evidence_total: number;
+            /** Page */
+            page: number;
+        };
+        /** AtlasSimilarity */
+        AtlasSimilarity: {
+            /** Left */
+            left: string;
+            /** Right */
+            right: string;
+            /** Similarity */
+            similarity: number;
+        };
+        /** AtlasStatus */
+        AtlasStatus: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "idle" | "loading" | "ready" | "error";
+            /** Phase */
+            phase: string;
+            /** Error */
+            error: string | null;
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+            /** Cached */
+            cached: boolean;
+            /** Sample Limit */
+            sample_limit: number;
+        };
+        /** AtlasSubcluster */
+        AtlasSubcluster: {
+            /** Id */
+            id: number;
+            /** Parent */
+            parent: number;
+            /** Count */
+            count: number;
+            /** Label */
+            label: string;
         };
         /** Axis */
         Axis: {
@@ -932,6 +1448,296 @@ export interface components {
             baseline: components["schemas"]["CompareBaseline"][];
             /** Timeline */
             timeline: components["schemas"]["CompareMonth"][];
+        };
+        /** ConceptEvidence */
+        ConceptEvidence: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "keyphrase" | "sentence";
+            /** Text */
+            text: string;
+            /** Post Id */
+            post_id: string;
+            /** Profile Id */
+            profile_id: string | null;
+            /** Name */
+            name: string;
+            /** Party */
+            party: string;
+            /** Sentiment */
+            sentiment: string | null;
+            /** Hate */
+            hate: string | null;
+            /** Date */
+            date: string | null;
+            /** Sentiment Scores */
+            sentiment_scores: {
+                [key: string]: number | null;
+            };
+            /** Hate Scores */
+            hate_scores: {
+                [key: string]: number | null;
+            };
+            /** Position */
+            position: number | null;
+            /** Similarity */
+            similarity: number;
+            /** Semantic Match */
+            semantic_match: boolean;
+            /** Saliency */
+            saliency: {
+                [key: string]: components["schemas"]["WordAttribution"][];
+            };
+        };
+        /** ConceptGroup */
+        ConceptGroup: {
+            /** Sentiment */
+            sentiment: {
+                [key: string]: number;
+            };
+            /** Hate */
+            hate: {
+                [key: string]: number;
+            };
+            /** Sentiment Unknown */
+            sentiment_unknown: number;
+            /** Hate Unknown */
+            hate_unknown: number;
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /** Similarity */
+            similarity: number;
+            /** Posts */
+            posts: number;
+            /** Occurrences */
+            occurrences: number;
+        };
+        /** ConceptHit */
+        ConceptHit: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "keyphrase" | "sentence";
+            /** Posts */
+            posts: number;
+        };
+        /** ConceptPin */
+        ConceptPin: {
+            /** Anchor */
+            anchor: string;
+            /**
+             * Threshold
+             * @default 0.65
+             */
+            threshold: number;
+            /**
+             * Exact
+             * @default false
+             */
+            exact: boolean;
+        };
+        /** ConceptPosition */
+        ConceptPosition: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** ConceptQuery */
+        ConceptQuery: {
+            /** Anchor */
+            anchor: string;
+            /**
+             * Threshold
+             * @default 0.65
+             */
+            threshold: number;
+            /**
+             * Exact
+             * @default false
+             */
+            exact: boolean;
+            /**
+             * Mode
+             * @default preview
+             * @enum {string}
+             */
+            mode: "preview" | "full";
+            filters?: components["schemas"]["FilterSpec"];
+            /** Hate */
+            hate?: ("acceptable" | "inappropriate" | "offensive" | "violent") | null;
+            /** Pins */
+            pins?: components["schemas"]["ConceptPin"][];
+            saliency_filter?: components["schemas"]["WordFilter"] | null;
+            /**
+             * Evidence Kind
+             * @default sentence
+             * @enum {string}
+             */
+            evidence_kind: "keyphrase" | "sentence";
+            /**
+             * Evidence Scope
+             * @default similar
+             * @enum {string}
+             */
+            evidence_scope: "similar" | "context";
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+        };
+        /** ConceptRelation */
+        ConceptRelation: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "similar" | "cooccurrence";
+            /** Value */
+            value: number;
+        };
+        /** ConceptResult */
+        ConceptResult: {
+            /** Sentiment */
+            sentiment: {
+                [key: string]: number;
+            };
+            /** Hate */
+            hate: {
+                [key: string]: number;
+            };
+            /** Sentiment Unknown */
+            sentiment_unknown: number;
+            /** Hate Unknown */
+            hate_unknown: number;
+            anchor: components["schemas"]["Anchor"];
+            /** Index Id */
+            index_id: string;
+            /** Model */
+            model: string;
+            /** Dataset Version */
+            dataset_version: string;
+            /** Snapshot */
+            snapshot: string;
+            /** Embedding Snapshot */
+            embedding_snapshot: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "preview" | "full";
+            /** Excluded */
+            excluded: number;
+            /** Scope Posts */
+            scope_posts: number;
+            /** Population */
+            population: number;
+            /** Indexed Posts */
+            indexed_posts: number;
+            /** Matched Posts */
+            matched_posts: number;
+            /** Keyphrases */
+            keyphrases: number;
+            /** Sentences */
+            sentences: number;
+            /** Context Keyphrases */
+            context_keyphrases: number;
+            /** Context Sentences */
+            context_sentences: number;
+            /** Related */
+            related: components["schemas"]["ConceptGroup"][];
+            /** Cooccurring */
+            cooccurring: components["schemas"]["ConceptGroup"][];
+            /** Positions */
+            positions: {
+                [key: string]: components["schemas"]["ConceptPosition"];
+            };
+            /** Relations */
+            relations: components["schemas"]["ConceptRelation"][];
+            /** Authors */
+            authors: components["schemas"]["SubjectGroup"][];
+            /** Parties */
+            parties: components["schemas"]["SubjectGroup"][];
+            /** Evidence */
+            evidence: components["schemas"]["ConceptEvidence"][];
+            /** Evidence Total */
+            evidence_total: number;
+            /** Page */
+            page: number;
+            /** Saliency */
+            saliency: {
+                [key: string]: components["schemas"]["WordAggregate"][];
+            };
+            /** Saliency Coverage */
+            saliency_coverage: {
+                [key: string]: number;
+            };
+        };
+        /** ConceptSearch */
+        ConceptSearch: {
+            /**
+             * Mode
+             * @default preview
+             * @enum {string}
+             */
+            mode: "preview" | "full";
+            filters?: components["schemas"]["FilterSpec"];
+            /**
+             * Q
+             * @default
+             */
+            q: string;
+            /**
+             * Kind
+             * @default keyphrase
+             * @enum {string}
+             */
+            kind: "keyphrase" | "sentence";
+        };
+        /** ConceptStatus */
+        ConceptStatus: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "idle" | "loading" | "ready" | "error";
+            /** Phase */
+            phase: string;
+            /** Error */
+            error: string | null;
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+            /** Cached */
+            cached: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "preview" | "full";
+            /** Keyphrases */
+            keyphrases: number;
+            /** Sentences */
+            sentences: number;
+            /** Indexed Posts */
+            indexed_posts: number;
         };
         /** Confirmation */
         Confirmation: {
@@ -1101,6 +1907,30 @@ export interface components {
             /** Stance */
             stance: string;
         };
+        /** Facet */
+        Facet: {
+            /**
+             * Dimension
+             * @enum {string}
+             */
+            dimension: "party" | "profile" | "topic" | "month" | "sentiment" | "hate" | "keyphrase" | "sentence" | "saliency_sentiment" | "saliency_hate" | "comment_sentiment" | "comment_hate" | "post" | "cluster" | "subcluster" | "annotation";
+            /** Values */
+            values: string[];
+            /**
+             * Mode
+             * @default preview
+             * @enum {string}
+             */
+            mode: "preview" | "full";
+            /**
+             * Layer
+             * @default caption_sample
+             * @enum {string}
+             */
+            layer: "caption_sample" | "caption_full" | "sentences" | "keyphrases" | "comments" | "comment_keyphrases";
+            /** Run Id */
+            run_id?: string | null;
+        };
         /** Facets */
         Facets: {
             /** Parties */
@@ -1199,6 +2029,18 @@ export interface components {
             /** Definition Id */
             definition_id: string;
         };
+        /** GraphRequest */
+        GraphRequest: {
+            /** Nodes */
+            nodes: components["schemas"]["Node"][];
+            /** Target */
+            target: string;
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1232,6 +2074,24 @@ export interface components {
             status: string;
             /** Service */
             service: string;
+        };
+        /** JobStatus */
+        JobStatus: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "idle" | "loading" | "ready" | "error";
+            /** Phase */
+            phase: string;
+            /** Error */
+            error: string | null;
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+            /** Cached */
+            cached: boolean;
         };
         /** Keyphrase */
         Keyphrase: {
@@ -1369,6 +2229,117 @@ export interface components {
             filtered: boolean;
             /** Warnings */
             warnings: string[];
+        };
+        /** Node */
+        Node: {
+            /** Id */
+            id: string;
+            /** Parents */
+            parents?: string[];
+            operation: components["schemas"]["Operation"];
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** NodeResult */
+        NodeResult: {
+            /** Posts */
+            posts: number;
+            /** Unit Count */
+            unit_count: number | null;
+            /**
+             * Granularity
+             * @enum {string}
+             */
+            granularity: "post" | "sentence" | "keyphrase";
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "preview" | "full";
+            /** Rows */
+            rows: components["schemas"]["Row"][];
+            /** Total Groups */
+            total_groups: number;
+            /** Evidence */
+            evidence: components["schemas"]["UnitEvidence"][];
+            /** Records */
+            records: components["schemas"]["PostItem"][];
+            atlas: components["schemas"]["AtlasResult"] | null;
+            concept: components["schemas"]["ConceptResult"] | null;
+            /** Snapshot */
+            snapshot: string;
+            /** Page */
+            page: number;
+            /** Coverage */
+            coverage: number;
+            /** Parent Posts */
+            parent_posts: number[];
+        };
+        /** Operation */
+        Operation: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "source" | "filter" | "concept" | "units" | "group" | "atlas" | "similarity" | "union" | "intersection" | "difference" | "compare" | "expand" | "lab";
+            filters?: components["schemas"]["FilterSpec"];
+            /** Facets */
+            facets?: components["schemas"]["Facet"][];
+            /**
+             * Mode
+             * @default preview
+             * @enum {string}
+             */
+            mode: "preview" | "full";
+            /**
+             * Granularity
+             * @default post
+             * @enum {string}
+             */
+            granularity: "post" | "sentence" | "keyphrase";
+            /**
+             * Context
+             * @default false
+             */
+            context: boolean;
+            /**
+             * Dimension
+             * @default topic
+             * @enum {string}
+             */
+            dimension: "party" | "profile" | "topic" | "month" | "sentiment" | "hate" | "keyphrase" | "sentence" | "saliency_sentiment" | "saliency_hate" | "comment_sentiment" | "comment_hate" | "post" | "cluster" | "subcluster" | "annotation";
+            /** Split */
+            split?: ("party" | "profile" | "topic" | "month" | "sentiment" | "hate" | "keyphrase" | "sentence" | "saliency_sentiment" | "saliency_hate" | "comment_sentiment" | "comment_hate" | "post" | "cluster" | "subcluster" | "annotation") | null;
+            /** Anchor */
+            anchor?: string | null;
+            /**
+             * Threshold
+             * @default 0.65
+             */
+            threshold: number;
+            /**
+             * Exact
+             * @default false
+             */
+            exact: boolean;
+            /**
+             * Layer
+             * @default caption_sample
+             * @enum {string}
+             */
+            layer: "caption_sample" | "caption_full" | "sentences" | "keyphrases" | "comments" | "comment_keyphrases";
+            /** Rectangle */
+            rectangle?: number[] | null;
+            /** Run Id */
+            run_id?: string | null;
+            /**
+             * Limit
+             * @default 30
+             */
+            limit: number;
         };
         /** Overview */
         Overview: {
@@ -1741,6 +2712,29 @@ export interface components {
             /** Label */
             label: ("si" | "no" | "incerto") | null;
         };
+        /** Row */
+        Row: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Split Key */
+            split_key?: string | null;
+            /** Split Label */
+            split_label?: string | null;
+            /** Count */
+            count: number;
+            /** Posts */
+            posts: number;
+            /** Value */
+            value?: number | null;
+            /** Facets */
+            facets?: components["schemas"]["Facet"][];
+            /** Parent */
+            parent?: string | null;
+            /** Anchor */
+            anchor?: string | null;
+        };
         /** RunSummary */
         RunSummary: {
             /** Id */
@@ -1778,6 +2772,105 @@ export interface components {
             rows: unknown[][];
             /** Snapshot */
             snapshot: string;
+        };
+        /** ScopedAnswer */
+        ScopedAnswer: {
+            /** Text */
+            text: string;
+            /** Post Ids */
+            post_ids: string[];
+            /** Read Posts */
+            read_posts: number;
+            /** Total Posts */
+            total_posts: number;
+            /** Read Units */
+            read_units: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Snapshot */
+            snapshot: string;
+        };
+        /** ScopedLab */
+        ScopedLab: {
+            /** Nodes */
+            nodes: components["schemas"]["Node"][];
+            /** Target */
+            target: string;
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+            /** Version Id */
+            version_id: string;
+            /** Confirmation */
+            confirmation?: string | null;
+        };
+        /** ScopedLabEstimate */
+        ScopedLabEstimate: {
+            /** Eligible */
+            eligible: number;
+            /** Posts */
+            posts: number;
+            /** To Classify */
+            to_classify: number;
+            /** Estimated Cost Usd */
+            estimated_cost_usd: number;
+            /** Spent Usd */
+            spent_usd: number;
+            /** Budget Usd */
+            budget_usd: number;
+            /** Model */
+            model: string;
+            /** Key Configured */
+            key_configured: boolean;
+            /** Confirmation */
+            confirmation: string;
+        };
+        /** ScopedQuestion */
+        ScopedQuestion: {
+            /** Nodes */
+            nodes: components["schemas"]["Node"][];
+            /** Target */
+            target: string;
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+            /** Question */
+            question: string;
+        };
+        /** ScopedSearch */
+        ScopedSearch: {
+            /** Nodes */
+            nodes: components["schemas"]["Node"][];
+            /** Target */
+            target: string;
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+            /** Q */
+            q: string;
+            /**
+             * Mode
+             * @default preview
+             * @enum {string}
+             */
+            mode: "preview" | "full";
+            /**
+             * Kind
+             * @default keyphrase
+             * @enum {string}
+             */
+            kind: "post" | "sentence" | "keyphrase";
+            /**
+             * Global Search
+             * @default false
+             */
+            global_search: boolean;
         };
         /** Segment */
         Segment: {
@@ -1898,6 +2991,29 @@ export interface components {
             /** Non Espressa */
             non_espressa: number;
         };
+        /** SubjectGroup */
+        SubjectGroup: {
+            /** Sentiment */
+            sentiment: {
+                [key: string]: number;
+            };
+            /** Hate */
+            hate: {
+                [key: string]: number;
+            };
+            /** Sentiment Unknown */
+            sentiment_unknown: number;
+            /** Hate Unknown */
+            hate_unknown: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Party */
+            party: string;
+            /** Posts */
+            posts: number;
+        };
         /** SuggestedProfile */
         SuggestedProfile: {
             /** Id */
@@ -2004,6 +3120,23 @@ export interface components {
             /** Profiles Registered */
             profiles_registered: number;
         };
+        /** UnitEvidence */
+        UnitEvidence: {
+            /** Id */
+            id: string;
+            /** Post Id */
+            post_id: string;
+            /** Text */
+            text: string;
+            /** Name */
+            name: string | null;
+            /** Party */
+            party: string | null;
+            /** Hate */
+            hate: string | null;
+            /** Sentiment */
+            sentiment: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -2046,12 +3179,48 @@ export interface components {
             /** Evidence */
             evidence: components["schemas"]["EvidenceCheck"][];
         };
+        /** WordAggregate */
+        WordAggregate: {
+            /** Term */
+            term: string;
+            /** Posts */
+            posts: number;
+            /** Score */
+            score: number;
+            /** Mean Abs */
+            mean_abs: number;
+        };
+        /** WordAttribution */
+        WordAttribution: {
+            /** Term */
+            term: string;
+            /** Score */
+            score: number;
+            /** In Unit */
+            in_unit: boolean;
+        };
         /** WordCount */
         WordCount: {
             /** Word */
             word: string;
             /** Count */
             count: number;
+        };
+        /** WordFilter */
+        WordFilter: {
+            /**
+             * Source
+             * @default post
+             * @enum {string}
+             */
+            source: "post" | "comments";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sentiment" | "hate_speech";
+            /** Term */
+            term: string;
         };
     };
     responses: never;
@@ -2062,6 +3231,434 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    evaluate_api_v1_investigation_evaluate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GraphRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_investigation_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopedSearch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_v1_investigation_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopedQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopedAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_estimate_api_v1_investigation_lab_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopedLab"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopedLabEstimate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_start_api_v1_investigation_lab_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopedLab"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_concepts_status_get: {
+        parameters: {
+            query?: {
+                mode?: "preview" | "full";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_v1_concepts_start_post: {
+        parameters: {
+            query?: {
+                mode?: "preview" | "full";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comment_status_api_v1_concepts_comment_saliency_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobStatus"];
+                };
+            };
+        };
+    };
+    comment_start_api_v1_concepts_comment_saliency_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobStatus"];
+                };
+            };
+        };
+    };
+    search_api_v1_concepts_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConceptSearch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_api_v1_concepts_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConceptQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_semantic_atlas_status_get: {
+        parameters: {
+            query?: {
+                layer?: "caption_sample" | "caption_full" | "sentences" | "keyphrases" | "comments" | "comment_keyphrases";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtlasStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_v1_semantic_atlas_start_post: {
+        parameters: {
+            query?: {
+                layer?: "caption_sample" | "caption_full" | "sentences" | "keyphrases" | "comments" | "comment_keyphrases";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtlasStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_api_v1_semantic_atlas_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtlasQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtlasResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;

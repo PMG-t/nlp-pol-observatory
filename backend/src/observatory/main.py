@@ -6,6 +6,15 @@ from pydantic import ValidationError
 
 from observatory.analyses.db import Database, DatabaseUnavailable
 from observatory.analyst.service import AnalystService, AnalystUnavailable
+from observatory.api.atlas import router as atlas_router
+from observatory.api.investigation import router as investigation_router
+from observatory.api.canvas_agent import router as canvas_agent_router
+from observatory.investigation.agent import CanvasAgentService
+from observatory.api.concepts import router as concepts_router
+from observatory.semantic.concepts import ConceptIndex, CommentSaliency
+from observatory.semantic.atlas import AtlasService
+from observatory.semantic.layers import LayerAtlas, LAYERS
+from threading import Lock
 from observatory.api.analyses import router as analyses_router
 from observatory.api.analyst import router as analyst_router
 from observatory.api.analytics import router as analytics_router
@@ -45,6 +54,17 @@ def create_app(
     app.state.semantic = semantic or SemanticService.from_settings(get_settings(), app.state.database)
     app.state.lab = lab or LabService.from_settings(get_settings(), app.state.database, app.state.semantic)
     app.state.analyst = analyst or AnalystService.from_settings(get_settings(), app.state.database, app.state.lab)
+    app.state.atlas = AtlasService(get_settings().data_root)
+    app.state.atlas_layers = {layer: LayerAtlas(get_settings().data_root, layer) for layer in LAYERS}
+    app.state.atlas_build_lock = Lock()
+    app.state.investigation_lock = Lock()
+    app.state.canvas_agent = CanvasAgentService()
+    app.state.concepts = {mode: ConceptIndex(get_settings().data_root, mode == "preview") for mode in ("preview", "full")}
+    app.state.comment_saliency = CommentSaliency(get_settings().data_root)
+    app.include_router(investigation_router, prefix="/api/v1")
+    app.include_router(canvas_agent_router, prefix="/api/v1")
+    app.include_router(concepts_router, prefix="/api/v1")
+    app.include_router(atlas_router, prefix="/api/v1")
     app.include_router(health_router, prefix="/api/v1")
     app.include_router(corpus_router, prefix="/api/v1")
     app.include_router(analyses_router, prefix="/api/v1")

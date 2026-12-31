@@ -36,7 +36,10 @@ export default function VisualDetails({ root, initial, onClose, onApply }: Props
   const selections = useMemo(() => path.flatMap(p => p.selection), [path]);
   const scope = useMemo(() => scopedSpec(root, selections, "party"), [root, selections]);
   const taken = new Set([...(scope.within ?? [])].map(s => s.dimension));
-  const dimensions = (["month", "party", "profile", "topic", "sentiment", "hate_label"] as Spec["group_by"][]).filter(d => !taken.has(d)).slice(0, 4);
+  const available = (["month", "topic", "party", "profile", "sentiment", "hate_label"] as Spec["group_by"][]).filter(d => !taken.has(d));
+  const [dimension, setDimension] = useState<Spec["group_by"]>("topic");
+  const secondary = available.includes(dimension) && dimension !== available[0] ? dimension : available[1];
+  const dimensions = available[0] ? [available[0], ...(secondary ? [secondary] : [])] : [];
   const currentSpec = { ...scope, group_by: dimensions[0] ?? "month", metric: measure };
   const detail = useQuery({
     queryKey: ["visual-evidence", scope, page],
@@ -49,7 +52,7 @@ export default function VisualDetails({ root, initial, onClose, onApply }: Props
       <header className="flex flex-wrap justify-between items-start gap-2">
         <div className="stack min-w-0">
           <h2>Approfondimento visuale</h2>
-          <p className="meta">Grafici collegati alla stessa selezione · {detail.data ? `${fmt.int(detail.data.total)} post` : "calcolo del perimetro…"}</p>
+          <p className="meta">Perimetro del dettaglio (distinto dai grafici di partenza) · {detail.data ? `${fmt.int(detail.data.total)} post` : "calcolo del perimetro…"}</p>
         </div>
         <button className="btn btn-ghost" onClick={onClose}><X size={15} aria-hidden /> Chiudi dettaglio</button>
       </header>
@@ -60,6 +63,7 @@ export default function VisualDetails({ root, initial, onClose, onApply }: Props
         <button className="btn" disabled={path.length === 1} onClick={() => changePath(path.slice(0, -1))}><ArrowLeft size={14} aria-hidden /> Indietro</button>
         <button className="btn" disabled={path.length === 1} onClick={() => changePath([initial])}><RotateCcw size={14} aria-hidden /> Selezione iniziale</button>
         {onApply && <button className="btn" onClick={() => setApplyError(!onApply(path))}><Filter size={14} aria-hidden /> Filtra pagina</button>}
+        <select className="control" aria-label="Seconda dimensione" value={secondary ?? ""} onChange={e=>setDimension(e.target.value as Spec["group_by"])}>{available.slice(1).map(d=><option key={d} value={d}>{{month:"Mese",year:"Anno",party:"Partito",profile:"Profilo",topic:"Tema legacy",sentiment:"Tono legacy",hate_label:"Discorso d’odio legacy"}[d]}</option>)}</select>
         <select className="control" aria-label="Misura del dettaglio" value={measure} onChange={e=>setMeasure(e.target.value as typeof measure)}><option value="posts">Post</option><option value="comments">Commenti dichiarati</option></select>
         <SaveAnalysis kind="query" filters={specFilters({ kind: "query", filters: scope.filters ?? {} })} query={currentSpec} suggestedTitle={`Dettaglio: ${path.map(p => p.label).join(" / ")}`} />
         <Link className="btn" href={reopenHref({kind:"query", filters:scope.filters ?? {}, query:currentSpec})}><ChartNoAxesCombined size={14} aria-hidden /> Apri in Analizza</Link>

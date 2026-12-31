@@ -37,6 +37,7 @@ class LabelSet:
     snapshot: str
     posts: int
     labels: dict[str, str]
+    selection_name: str | None = None
 
 
 def _selection_where(where: str, params: list, selection: list[Selection]) -> tuple[str, list]:
@@ -204,7 +205,7 @@ def compute(engine: CorpusEngine, spec: AnalysisSpec, labels: LabelSet | None = 
         measure = f"Quota di post «{labels.name}» (versione {labels.version})"
         denominator = "post classificati del gruppo, incerti compresi"
         warnings.append("Etichette attribuite da un modello, non validate: risultato esplorativo.")
-        warnings.append(f"Il criterio è stato classificato su: {describe_scope(labels.scope)}.")
+        warnings.append(f"Il criterio è stato classificato su: {labels.selection_name or describe_scope(labels.scope)}.")
         if len(labels.labels) < labels.posts:
             warnings.append(f"Classificazione incompleta: {len(labels.labels)} post su {labels.posts}.")
     small = sum(cell["small"] for cell in cells)

@@ -1,10 +1,9 @@
 "use client";
 
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo } from "react";
 
 import { useData } from "@/app/providers";
-import VisualBoard from "@/components/VisualBoard";
-import { corpusSpec, pageFilter } from "@/lib/visual-selection";
+import Link from "next/link";
 import DatasetExplorer from "@/components/DatasetExplorer";
 import FilterBar from "@/components/FilterBar";
 import PostList from "@/components/PostList";
@@ -13,7 +12,7 @@ import ProfileTable from "@/components/ProfileTable";
 import SaveAnalysis from "@/components/SaveAnalysis";
 import SemanticSearch from "@/components/SemanticSearch";
 import type { Schemas } from "@/lib/client";
-import { filterParams, hasFilters } from "@/lib/filters";
+import { filterParams } from "@/lib/filters";
 import { fmt } from "@/lib/format";
 import { useUrlState } from "@/lib/url-state";
 
@@ -30,7 +29,6 @@ function Posts() {
   const page = Math.max(1, Number(search.get("page") ?? 1) || 1);
   const selected = search.get("post");
   const meaning = search.get("mode") === "meaning";
-  const [visual, setVisual] = useState(false);
   const params = useMemo(() => {
     const next = filterParams(filters);
     next.set("sort", sort);
@@ -61,13 +59,10 @@ function Posts() {
         <>
           {filters.q && <p className="meta">Criterio lessicale: tutti i termini devono comparire; le parole singole valgono come inizio di parola, le frasi tra virgolette sono esatte, maiuscole e accenti ignorati. Per cercare il significato usa «Significato».</p>}
           {error && <p className="warn" role="alert">{error.message}</p>}
-          {!data && !error && <p className="meta" role="status">Ricerca in corso…</p>}
-          {data && (
+          {(!data || isPlaceholderData) && !error && <p className="meta" role="status">Ricerca in corso…</p>}
+          {data && !isPlaceholderData && (
             <>
-              <div><button className="btn" aria-expanded={visual} onClick={() => setVisual(!visual)}>{visual ? "Mostra solo il grafico temporale" : "Esplora visivamente la selezione"}</button></div>
-              {(visual || hasFilters(filters)) && <VisualBoard root={corpusSpec(filters)} title="Grafici della ricerca" charts={visual ? [{dimension:"month"},{dimension:"party"},{dimension:"topic"},{dimension:"sentiment"}] : [{dimension:"month"}]} onApply={points => {
-                const next=pageFilter(filters, points.flatMap(p=>p.selection)); if (!next) return false; setFilters(next); return true;
-              }} />}
+              <Link className="btn self-start" href={`/?${filterParams(filters)}`}>Esplora la selezione nella mappa semantica</Link>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="num" role="status">
                   <strong>{fmt.int(data.total)}</strong> post{data.meta.filtered && ` su ${fmt.int(data.meta.corpus_population)} (${fmt.pct(data.total / data.meta.corpus_population)})`}

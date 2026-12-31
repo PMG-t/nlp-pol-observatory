@@ -377,7 +377,7 @@ class AnalystService:
                 answer["answerable"], answer["spec"] = True, spec
                 answer["interpretation"] = describe(
                     spec, result["title"], plan["profiles"],
-                    analytics.describe_scope(labels.scope) if labels else "",
+                    (labels.selection_name or analytics.describe_scope(labels.scope)) if labels else "",
                 )
                 answer["caveat"] = limit_of(spec)
                 if not result["meta"]["population"]:

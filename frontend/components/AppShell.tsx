@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, BookOpenText, ChartColumn, Columns3, Compass, FlaskConical, LayoutDashboard, MessageSquare, PanelLeftClose, PanelLeftOpen, Settings2 } from "lucide-react";
+import { Bookmark, BookOpenText, ChartColumn, Columns3, Compass, FlaskConical, LayoutDashboard, MessageSquare, Network, PanelLeftClose, PanelLeftOpen, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -11,16 +11,19 @@ import CorpusGate from "./CorpusGate";
 import SearchPalette from "./SearchPalette";
 
 const NAV = [
-  { href: "/", label: "Panoramica", icon: LayoutDashboard },
+  { href: "/workspace", label: "Canvas investigativo", icon: Network },
+  { href: "/", label: "Mappa semantica", icon: LayoutDashboard },
+  { href: "/concepts", label: "Concept Explorer", icon: Network },
   { href: "/explore", label: "Esplora", icon: Compass },
   { href: "/compare", label: "Confronta", icon: Columns3 },
   { href: "/analyst", label: "Chiedi", icon: MessageSquare },
+  { href: "/statistics", label: "Statistiche", icon: LayoutDashboard },
   { href: "/analyze", label: "Analizza", icon: ChartColumn },
   { href: "/lab", label: "Laboratorio", icon: FlaskConical },
   { href: "/analyses", label: "Analisi salvate", icon: Bookmark },
   { href: "/methodology", label: "Metodologia", icon: BookOpenText },
 ];
-const PLANNED = ["Workspace", "Approfondimenti"];
+const PLANNED = ["Approfondimenti"];
 
 function Preferences() {
   const { themeChoice, setThemeChoice, density, setDensity } = usePreferences();
@@ -52,6 +55,8 @@ function Preferences() {
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const [workspaceNav,setWorkspaceNav] = useState(false);
+  const immersive = pathname === "/workspace";
   const { data: status } = useCorpusStatus();
   const comments = status?.stages.find((s) => s.id === "comments");
 
@@ -74,10 +79,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
             {comments?.state === "loading" && " · reazioni in lettura…"}
           </Link>
         )}
+        {immersive && <button className="btn btn-ghost" onClick={()=>setWorkspaceNav(v=>!v)} aria-label={workspaceNav?"Nascondi navigazione":"Mostra navigazione"}>{workspaceNav?<PanelLeftClose size={16}/>:<PanelLeftOpen size={16}/>}</button>}
         <Preferences />
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav aria-label="Navigazione principale" className={`flex shrink-0 gap-1 overflow-x-auto [scrollbar-width:none] border-b border-line px-2 py-2 md:sticky md:top-[50px] md:h-[calc(100vh-50px)] md:self-start md:overflow-y-auto md:flex-col md:border-r md:border-b-0 ${collapsed ? "md:w-14" : "md:w-52"}`}>
+        {(!immersive||workspaceNav)&&<nav aria-label="Navigazione principale" className={`flex shrink-0 gap-1 overflow-x-auto [scrollbar-width:none] border-b border-line px-2 py-2 md:sticky md:top-[50px] md:h-[calc(100vh-50px)] md:self-start md:overflow-y-auto md:flex-col md:border-r md:border-b-0 ${collapsed ? "md:w-14" : "md:w-52"}`}>
           {NAV.map(({ href, label, icon: Icon }) => {
             const current = href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/explore" && pathname.startsWith("/entities"));
             return (
@@ -97,14 +103,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <button className="btn btn-ghost mt-auto hidden self-start md:inline-flex" onClick={toggle} aria-label={collapsed ? "Espandi navigazione" : "Comprimi navigazione"}>
             {collapsed ? <PanelLeftOpen size={16} aria-hidden /> : <PanelLeftClose size={16} aria-hidden />}
           </button>
-        </nav>
-        <main className="min-w-0 flex-1 px-4 py-5 lg:px-8">
+        </nav>}
+        <main className={immersive?"min-w-0 flex-1 overflow-hidden":"min-w-0 flex-1 px-4 py-5 lg:px-8"}>
           {pathname === "/methodology" ? children : <CorpusGate>{children}</CorpusGate>}
-          <footer className="meta mt-10 border-t border-line pt-3">
+          {!immersive&&<footer className="meta mt-10 border-t border-line pt-3">
             Fonte: NLP-POL, post Instagram di figure politiche italiane e reazioni raccolte (CC BY 4.0). Non è un campione
             dell&apos;elettorato né un censimento della comunicazione politica.
             {comments?.rows != null && ` Commenti aggregati: ${fmt.int(comments.rows)}.`}
-          </footer>
+          </footer>}
         </main>
       </div>
     </div>

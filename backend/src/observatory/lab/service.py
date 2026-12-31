@@ -173,8 +173,11 @@ class LabService:
 
     # Planning and execution
 
-    def _eligible(self, engine: CorpusEngine, scope: FilterSpec) -> dict[str, str]:
+    def _eligible(self, engine: CorpusEngine, scope: FilterSpec, allowed_ids: set[str] | None = None) -> dict[str, str]:
         where, params = compile_filter(scope)
+        if allowed_ids is not None:
+            where += " AND p.id IN (SELECT unnest(?::VARCHAR[]))"
+            params.append(sorted(allowed_ids))
         query = f"SELECT p.id, p.caption FROM posts p WHERE ({where}) AND length(trim(p.caption)) > 0"
         return dict(engine.cursor().execute(query, params).fetchall())
 
@@ -191,10 +194,10 @@ class LabService:
         total = sum(row["cost_usd"] for row in spent)
         return total / count if count and total else None
 
-    def estimate(self, engine: CorpusEngine, version_id: str, kind: str, scope: FilterSpec, sample_size: int) -> dict:
+    def estimate(self, engine: CorpusEngine, version_id: str, kind: str, scope: FilterSpec, sample_size: int, *, allowed_ids: set[str] | None = None) -> dict:
         version = self._version(version_id)
         config, config_hash = self._config(version)
-        eligible = self._eligible(engine, scope)
+        eligible = self._eligible(engine, scope, allowed_ids)
         texts = {input_hash(caption): caption for caption in eligible.values()}
         cached = {
             row["input_hash"]
@@ -251,10 +254,11 @@ class LabService:
         if self._active:
             raise LabBusy("È già in corso una classificazione: attendi che finisca o fermala.")
 
-    def start(self, engine: CorpusEngine, version_id: str, kind: str, scope: FilterSpec, sample_size: int) -> dict:
+    def start(self, engine: CorpusEngine, version_id: str, kind: str, scope: FilterSpec, sample_size: int, *,
+              allowed_ids: set[str] | None = None, investigation: dict | None = None) -> dict:
         with self._lock:
             self._check_ready()
-            estimate = self.estimate(engine, version_id, kind, scope, sample_size)
+            estimate = self.estimate(engine, version_id, kind, scope, sample_size, allowed_ids=allowed_ids)
             if not estimate["eligible"]:
                 raise ValueError("Nessun post con testo nell'ambito scelto.")
             if estimate["spent_usd"] + estimate["estimated_cost_usd"] > self.ledger.budget_usd:
@@ -265,7 +269,7 @@ class LabService:
                 )
             version = self._version(version_id)
             config, config_hash = self._config(version)
-            eligible = self._eligible(engine, scope)
+            eligible = self._eligible(engine, scope, allowed_ids)
             if kind == "full":
                 chosen = [(post_id, "all") for post_id in sorted(eligible)]
             else:
@@ -275,7 +279,7 @@ class LabService:
             with self.database.transaction() as connection:
                 connection.execute(
                     store.runs.insert().values(
-                        id=run_id, version_id=version_id, kind=kind, scope=scope.model_dump_json(),
+                        id=run_id, version_id=version_id, kind=kind, scope=json.dumps({**scope.model_dump(mode="json"), **({"investigation": investigation} if investigation else {})}),
                         config=json.dumps(config, ensure_ascii=False), config_hash=config_hash,
                         snapshot_core=engine.core.revision, status="running", error=None, cost_usd=0.0,
                         created_at=now, updated_at=now,
@@ -402,6 +406,7 @@ class LabService:
             scope=FilterSpec.model_validate_json(run["scope"]),
             snapshot=run["snapshot_core"],
             posts=len(rows),
+            selection_name=(json.loads(run["scope"]).get("investigation") or {}).get("title"),
             labels={row["post_id"]: row["label"] for row in rows if row["label"]},
         )
 

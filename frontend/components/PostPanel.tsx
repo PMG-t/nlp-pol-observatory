@@ -100,7 +100,7 @@ export default function PostPanel({ id, q, onClose }: { id: string; q?: string; 
             ) : post.keyphrases.length === 0 ? (
               <p className="meta">Nessuna keyphrase per questo record.</p>
             ) : (
-              <p className="flex flex-wrap gap-1">{post.keyphrases.map((k) => <span key={k.keyphrase} className="tag" title={`score ${k.score.toFixed(2)}`}>{k.keyphrase}</span>)}</p>
+              <p className="flex flex-wrap gap-1">{post.keyphrases.map((k) => <Link key={k.keyphrase} className="tag hover:text-accent" href={`/concepts?term=${encodeURIComponent(k.keyphrase)}`} title={`Esplora concetto · score ${k.score.toFixed(2)}`}>{k.keyphrase}</Link>)}</p>
             )}
           </section>
           <SimilarPosts key={`similar-${post.id}`} postId={post.id} />

@@ -96,7 +96,7 @@ export default function Definition() {
                 <strong>{run.kind === "sample" ? "Prova su campione" : "Ambito intero"}</strong> · versione {run.version_number} ·{" "}
                 <span className="tag">{STATUS[run.status] ?? run.status}</span>
               </p>
-              <p className="meta">{describeSpec({ kind: "overview", filters: run.scope }).join(" · ")}</p>
+              <p className="meta">{((run.scope.investigation as {title?:string;posts?:number}|undefined)?.title ?? describeSpec({ kind: "overview", filters: run.scope }).join(" · "))}</p>
               <p className="meta num">
                 {fmt.int(run.counts.annotated)} di {fmt.int(run.counts.posts)} classificati · {fmt.int(run.counts.si)} sì{run.kind === "full" && ` (${share(run.counts)})`} ·{" "}
                 {usd(run.cost_usd)} · {new Date(run.created_at).toLocaleString("it-IT")}
